@@ -1227,6 +1227,38 @@ void main() {
       await finish(tester, services);
     });
 
+    testWidgets('a name match is linked to the invite after confirming', (
+      tester,
+    ) async {
+      pending[0]['provider'] = 'apple';
+      pending[0]['email'] = 'sam@outlook.com';
+      pending[0]['matches'] = [
+        {'email': 'sam@gmail.com', 'name': 'Sam Flanker', 'role': 'player'},
+      ];
+      final services = await openAdmin(tester, tab: 'people');
+      expect(
+        await shown(tester, find.byKey(const Key('match-r1-0'))),
+        findsOneWidget,
+      );
+      expect(find.text('sam@gmail.com · already invited'), findsOneWidget);
+      expect(find.byKey(const Key('match-r2-0')), findsNothing);
+
+      await tap(tester, find.byKey(const Key('link-r1-0')));
+      expect(find.text('Is this Sam Flanker?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-link')));
+      await tester.pumpAndSettle();
+      final link = requests.lastWhere((r) => r.url.path.endsWith('/link'));
+      expect(link.url.path, '/v1/admin/join-requests/r1/link');
+      expect(jsonDecode(link.body), {'email': 'sam@gmail.com'});
+      expect(
+        find.text(
+          'Linked to Sam Flanker (sam@gmail.com). They can sign in now.',
+        ),
+        findsOneWidget,
+      );
+      await finish(tester, services);
+    });
+
     testWidgets('deny, and deny with a reason', (tester) async {
       final services = await openAdmin(tester, tab: 'people');
       await tap(tester, find.byKey(const Key('more-options-r1')));

@@ -28,10 +28,14 @@ class JoinRequestCard extends StatefulWidget {
     required this.busy,
     required this.onApprove,
     required this.onDeny,
+    this.onLink,
     this.canSetRoles = false,
   });
 
   final AdminJoinRequest request;
+
+  /// Called with the invited person an admin says this request is.
+  final void Function(JoinMatch match)? onLink;
   final bool busy;
 
   /// Called with `player`, `coach` or `admin`.
@@ -105,6 +109,17 @@ class _JoinRequestCardState extends State<JoinRequestCard> {
               ),
               child: Text(request.message!, style: textTheme.bodyMedium),
             ),
+          ],
+          if (request.matches.isNotEmpty && widget.onLink != null) ...[
+            const SizedBox(height: 12),
+            for (final (i, match) in request.matches.indexed)
+              _MatchSuggestion(
+                key: Key('match-${request.id}-$i'),
+                match: match,
+                busy: busy,
+                onLink: () => widget.onLink!(match),
+                linkKey: Key('link-${request.id}-$i'),
+              ),
           ],
           const SizedBox(height: 12),
           Wrap(
@@ -205,6 +220,59 @@ class _JoinRequestCardState extends State<JoinRequestCard> {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Looks like Zach Crosby (zach@gmail.com) — already invited": the name
+/// matches an invite under another email. The button links them.
+class _MatchSuggestion extends StatelessWidget {
+  const _MatchSuggestion({
+    super.key,
+    required this.match,
+    required this.busy,
+    required this.onLink,
+    required this.linkKey,
+  });
+
+  final JoinMatch match;
+  final bool busy;
+  final VoidCallback onLink;
+  final Key linkKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Brand.blueTint,
+        border: Border.all(color: Brand.blueBorder),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('LOOKS LIKE', style: textTheme.labelSmall),
+          const SizedBox(height: 2),
+          Text(match.label, style: textTheme.titleSmall),
+          Text(
+            '${match.email} · already invited',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: linkKey,
+            onPressed: busy ? null : onLink,
+            child: Text(
+              'YES, THAT’S THEM',
+              semanticsLabel: 'Yes, this request is ${match.label}',
+            ),
+          ),
         ],
       ),
     );
