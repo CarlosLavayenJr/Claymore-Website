@@ -49,9 +49,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('VS DAYTONA'), findsOneWidget);
     expect(find.text('Can you play?'), findsNothing);
-    await tester.tap(find.text('Fixtures'));
+    await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('History'));
+    await tester.tap(find.byKey(const Key('calendar-when')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History').last);
     await tester.pumpAndSettle();
     expect(find.text('31–5'), findsOneWidget);
     expect(find.text('VS DAYTONA'), findsNothing);
@@ -69,7 +71,7 @@ void main() {
   ) async {
     await tester.pumpWidget(ClaymoresApp(repository: TestClubRepository()));
     await tester.pumpAndSettle();
-    expect(find.text('NEXT MATCH'), findsOneWidget);
+    expect(find.text('NEXT UP'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Available'), findsNothing);
     await tester.tap(find.text('Club'));
     await tester.pumpAndSettle();

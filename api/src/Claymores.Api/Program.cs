@@ -117,6 +117,7 @@ if (!string.IsNullOrWhiteSpace(connectionString))
     builder.Services.AddSingleton<MatchAvailability>();
     builder.Services.AddSingleton<PushDevices>();
     builder.Services.AddSingleton<MatchReminders>();
+    builder.Services.AddSingleton<EventReminders>();
     if (builder.Configuration["Push:FirebaseServiceAccount"] is { Length: > 0 } serviceAccount)
         builder.Services.AddHttpClient<IPushSender, FirebasePushSender>((http, services) =>
             new FirebasePushSender(http, serviceAccount, services.GetRequiredService<ILogger<FirebasePushSender>>()));
@@ -187,6 +188,8 @@ if (args is ["--migrate"] or ["--import-fixtures"] or ["--invite", _, _] or ["--
     {
         var sent = await app.Services.GetRequiredService<MatchReminders>().RunAsync(DateTimeOffset.UtcNow, CancellationToken.None);
         Console.WriteLine($"Sent {sent} match reminders.");
+        var events = await app.Services.GetRequiredService<EventReminders>().RunAsync(DateTimeOffset.UtcNow, CancellationToken.None);
+        Console.WriteLine($"Sent {events} club event notices.");
     }
     else if (scraperCommand is not null)
         Environment.ExitCode = await ScraperCli.RunAsync(scraperCommand, app.Services, CancellationToken.None);

@@ -11,7 +11,8 @@ import 'push_messaging.dart';
 
 enum ClubAlert {
   matches('Match updates', 'claymores_matches'),
-  practice('Practice updates', 'claymores_practice');
+  // The topic keeps its old name so existing subscribers stay subscribed.
+  practice('Club events & practice', 'claymores_practice');
 
   const ClubAlert(this.label, this.topic);
   final String label, topic;
@@ -92,8 +93,13 @@ class ClubNotifications {
     _authChanged();
   }
 
-  /// `/match/{id}` for a notification about a match.
+  /// `/match/{id}` for a notification about a match, `/event/{id}` for a
+  /// club event.
   static String? locationFor(Map<String, dynamic> data) {
+    final event = data['eventId'];
+    if (event is String && event.isNotEmpty) {
+      return '/event/${Uri.encodeComponent(event)}';
+    }
     final id = data['fixtureId'];
     return id is String && id.isNotEmpty
         ? '/match/${Uri.encodeComponent(id)}'

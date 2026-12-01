@@ -6,6 +6,8 @@ import '../data/teams.dart';
 import '../features/admin/admin_page.dart';
 import '../features/auth/join_page.dart';
 import '../features/club/club_page.dart';
+import '../features/fixtures/calendar_tab_icon.dart';
+import '../features/fixtures/event_details_page.dart';
 import '../features/fixtures/fixtures_page.dart';
 import '../features/fixtures/match_details_page.dart';
 import '../features/home/home_page.dart';
@@ -117,6 +119,15 @@ GoRouter buildRouter() {
         ),
       ),
       GoRoute(
+        path: '/event/:id',
+        builder: (_, state) => EventDetailsPage(
+          id: state.pathParameters['id']!,
+          event: state.extra is CalendarEvent
+              ? state.extra as CalendarEvent
+              : null,
+        ),
+      ),
+      GoRoute(
         path: '/team/:slug',
         // The Claymores' own "team page" is the Club tab.
         redirect: (_, state) =>
@@ -153,17 +164,23 @@ class ClubShell extends StatelessWidget {
       selectedIndex: shell.currentIndex,
       onDestinationSelected: (index) =>
           shell.goBranch(index, initialLocation: index == shell.currentIndex),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          label: 'Fixtures',
+      destinations: [
+        const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          label: 'Home',
         ),
         NavigationDestination(
+          icon: CalendarTabIcon(active: shell.currentIndex == 1),
+          label: 'Calendar',
+        ),
+        const NavigationDestination(
           icon: Icon(Icons.leaderboard_outlined),
           label: 'Standings',
         ),
-        NavigationDestination(icon: Icon(Icons.shield_outlined), label: 'Club'),
+        const NavigationDestination(
+          icon: Icon(Icons.shield_outlined),
+          label: 'Club',
+        ),
       ],
     ),
     body: SafeArea(top: false, child: ContentWidth(child: shell)),

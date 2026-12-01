@@ -6,5 +6,9 @@
   },
   "practice": *[_type == "practiceSchedule" && _id == "practiceSchedule"][0] {
     weekday,time,venueName,venueAddress,seasonalNote
+  },
+  "events": *[_type in ["practice", "festival", "event"] && active == true] | order(startDate asc, _id asc) {
+    "id": _id, "eventType": _type, active, title, startDate, time, venue, address,
+    description, recurring, participants, socialVenue, socialAddress
   }
 }

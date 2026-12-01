@@ -111,3 +111,46 @@ public sealed class MatchCalendarTests
         Assert.All(ics.Split("\r\n"), line => Assert.True(System.Text.Encoding.UTF8.GetByteCount(line) <= 75));
     }
 }
+
+public sealed class EventRemindersTests
+{
+    private static readonly JsonElement Practices = JsonDocument.Parse("""
+        [
+          {"id":"weekly","eventType":"practice","recurring":true,"title":"Weekly Practice","startDate":"2026-09-17"},
+          {"id":"sweater","eventType":"event","title":"Ugly Sweater Party","startDate":"2026-12-19",
+           "time":"7:00 PM","venue":"Harp and Celt","address":"25 S Magnolia Ave"},
+          {"id":"tampa","eventType":"festival","title":"Tampa Rugby Festival","startDate":"2026-12-12"},
+          {"id":"banquet","eventType":"practice","recurring":false,"title":"Banquet","startDate":"2027-05-22",
+           "address":"8005 International Dr"},
+          {"id":"broken","eventType":"event","title":"No date"}
+        ]
+        """).RootElement;
+
+    [Fact]
+    public void Lists_one_off_events_and_leaves_match_listed_festivals_to_match_reminders()
+    {
+        var events = EventReminders.Parse(Practices, new HashSet<DateOnly> { new(2026, 12, 12) });
+        Assert.Equal(["sweater", "banquet"], events.Select(e => e.Id));
+        Assert.Equal("Harp and Celt", events[0].Place);
+        Assert.Equal("8005 International Dr", events[1].Place);
+        Assert.Contains(EventReminders.Parse(Practices, new HashSet<DateOnly>()), e => e.Id == "tampa");
+    }
+
+    [Fact]
+    public void Announces_new_events_and_reminds_the_day_before()
+    {
+        var events = EventReminders.Parse(Practices, new HashSet<DateOnly> { new(2026, 12, 12) });
+
+        var announced = Assert.Single(EventReminders.Plan(events, new DateOnly(2026, 11, 30)));
+        Assert.Equal(("sweater", "event-new", "New club event"), (announced.Event.Id, announced.Kind, announced.Title));
+        Assert.Equal("Ugly Sweater Party: Sat Dec 19, 7:00 PM, Harp and Celt.", announced.Body);
+
+        var tomorrow = Assert.Single(EventReminders.Plan(events, new DateOnly(2026, 12, 18)));
+        Assert.Equal("event-tomorrow", tomorrow.Kind);
+        Assert.Equal("Ugly Sweater Party is tomorrow, 7:00 PM, Harp and Celt.", tomorrow.Body);
+
+        // Not on the day itself, after it, or more than 60 days out (the May banquet in November).
+        Assert.Empty(EventReminders.Plan(events, new DateOnly(2026, 12, 19)));
+        Assert.Empty(EventReminders.Plan(events, new DateOnly(2026, 12, 20)));
+    }
+}

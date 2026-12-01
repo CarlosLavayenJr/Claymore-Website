@@ -408,3 +408,105 @@ internal static class PushEndpoints
             .WithSummary("Stop reminders on this device (sign out)").Produces(204).Produces(400).Produces(401);
     }
 }
+
+/// <summary>
+/// Club event notices (socials, work days, the banquet, festivals), sent by the same hourly
+/// --send-reminders job to the "Club events &amp; practice" topic: "New club event" once when it's
+/// listed (2–60 days out), and a reminder the day before. A festival the league also lists as a
+/// Claymores vs Claymores match is left to the match reminders. push_sent makes each go out once.
+/// </summary>
+internal sealed class EventReminders(NpgsqlDataSource dataSource, SanityData sanity, FixtureDatabase fixtures,
+    IPushSender sender, ILogger<EventReminders> logger)
+{
+    /// <summary>The app's "Club events &amp; practice" switch (it was "Practice updates").</summary>
+    internal const string EventsTopic = "claymores_practice";
+    internal const int AnnounceWithinDays = 60;
+
+    private static readonly TimeZoneInfo Orlando = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+
+    internal sealed record ClubEvent(string Id, string Title, DateOnly Date, string? Time, string? Place);
+
+    internal sealed record Notice(ClubEvent Event, string Kind, string Title, string Body);
+
+    /// <summary>One-off calendar entries from the CMS list, without weekly practice and without
+    /// festivals on a day the league lists a Claymores vs Claymores match.</summary>
+    internal static List<ClubEvent> Parse(JsonElement practices, IReadOnlySet<DateOnly> clubEventDays)
+    {
+        var events = new List<ClubEvent>();
+        if (practices.ValueKind != JsonValueKind.Array) return events;
+        foreach (var item in practices.EnumerateArray())
+        {
+            if (item.TryGetProperty("recurring", out var recurring) && recurring.ValueKind == JsonValueKind.True) continue;
+            if (Text(item, "id") is not { } id || Text(item, "title") is not { } title ||
+                !DateOnly.TryParse(Text(item, "startDate"), out var date))
+                continue;
+            if (Text(item, "eventType") == "festival" && clubEventDays.Contains(date)) continue;
+            events.Add(new(id, title.Trim(), date, Text(item, "time"), Text(item, "venue") ?? Text(item, "address")));
+        }
+        return events;
+    }
+
+    /// <summary>What to send for [events] on [today].</summary>
+    internal static IEnumerable<Notice> Plan(IEnumerable<ClubEvent> events, DateOnly today)
+    {
+        foreach (var e in events)
+        {
+            var days = e.Date.DayNumber - today.DayNumber;
+            var details = string.Join(", ", new[] { e.Time, e.Place }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (days == 1)
+                yield return new(e, "event-tomorrow", "Tomorrow",
+                    $"{e.Title} is tomorrow{(details.Length > 0 ? $", {details}" : "")}.");
+            else if (days >= 2 && days <= AnnounceWithinDays)
+                yield return new(e, "event-new", "New club event",
+                    $"{e.Title}: {e.Date:ddd MMM d}{(details.Length > 0 ? $", {details}" : "")}.");
+        }
+    }
+
+    /// <returns>How many messages were sent.</returns>
+    public async Task<int> RunAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        if (!sender.Enabled) return 0;
+        var local = TimeZoneInfo.ConvertTime(now, Orlando);
+        if (local.Hour < MatchReminders.SendFromHour) return 0;
+        var today = DateOnly.FromDateTime(local.DateTime);
+
+        JsonElement practices;
+        try
+        {
+            practices = await sanity.PracticesAsync(ct);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogWarning(error, "Couldn't load club events from Sanity; no event notices sent.");
+            return 0;
+        }
+        var clubEventDays = new HashSet<DateOnly>();
+        foreach (var payload in await fixtures.ListAsync(null, ct))
+            if (DateOnly.TryParse(Text(payload, "date"), out var date) &&
+                (Text(payload, "homeTeam") ?? "").Contains("Claymores", StringComparison.OrdinalIgnoreCase) &&
+                (Text(payload, "awayTeam") ?? "").Contains("Claymores", StringComparison.OrdinalIgnoreCase))
+                clubEventDays.Add(date);
+
+        var sent = 0;
+        foreach (var notice in Plan(Parse(practices, clubEventDays), today))
+        {
+            if (!await ClaimAsync($"event:{notice.Event.Id}", notice.Kind, ct)) continue;
+            var outcome = await sender.SendAsync(new PushMessage(notice.Title, notice.Body,
+                new Dictionary<string, string> { ["eventId"] = notice.Event.Id, ["type"] = "event" }, Topic: EventsTopic), ct);
+            if (outcome == PushOutcome.Sent) sent++;
+        }
+        return sent;
+    }
+
+    private async Task<bool> ClaimAsync(string key, string kind, CancellationToken ct)
+    {
+        await using var command = dataSource.CreateCommand(
+            "INSERT INTO push_sent (fixture_id, kind) VALUES (@id, @kind) ON CONFLICT DO NOTHING");
+        command.Parameters.AddWithValue("id", key);
+        command.Parameters.AddWithValue("kind", kind);
+        return await command.ExecuteNonQueryAsync(ct) == 1;
+    }
+
+    private static string? Text(JsonElement payload, string name) =>
+        payload.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+}

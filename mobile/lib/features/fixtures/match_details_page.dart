@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/services.dart';
@@ -5,6 +6,7 @@ import '../../data/club_repository.dart';
 import '../../shared/widgets.dart';
 import '../admin/admin_page.dart';
 import 'availability.dart';
+import 'calendar.dart';
 import 'fixture_card.dart';
 import 'lineup.dart';
 import '../../shared/formats.dart';
@@ -113,6 +115,7 @@ class _DetailsState extends State<_Details> {
                     ),
                   if (fixture.venue.isNotEmpty)
                     DirectionsButton(venue: fixture.venue),
+                  if (fixture.isClubEvent) _FestivalLink(fixture: fixture),
                 ],
               ),
             ),
@@ -150,4 +153,27 @@ class _DetailsState extends State<_Details> {
       },
     );
   }
+}
+
+/// On a festival day's match: opens the festival's details (teams, format,
+/// the social after).
+class _FestivalLink extends StatelessWidget {
+  const _FestivalLink({required this.fixture});
+  final Fixture fixture;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<ClubData>(
+    future: AppScope.of(context).club.data,
+    builder: (context, snapshot) {
+      final data = snapshot.data;
+      final festival = data == null ? null : festivalFor(fixture, data);
+      if (festival == null) return const SizedBox.shrink();
+      return TextButton.icon(
+        key: const Key('festival-details'),
+        onPressed: () => context.push(eventLocation(festival), extra: festival),
+        icon: const Icon(Icons.emoji_events_outlined),
+        label: const Text('Festival details'),
+      );
+    },
+  );
 }
