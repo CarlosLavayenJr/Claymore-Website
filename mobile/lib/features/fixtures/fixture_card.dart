@@ -17,9 +17,14 @@ class FixtureCard extends StatelessWidget {
     required this.fixture,
     this.availability = false,
     this.featured = false,
+    this.fill = false,
   });
 
   final Fixture fixture;
+
+  /// Stretches the card to the height it's given, content centered (Home's
+  /// "Next up", where every card is as tall as the tallest).
+  final bool fill;
 
   /// Shows the signed-in member's answer for the match; the featured (Home)
   /// card also asks them to answer when they haven't.
@@ -31,63 +36,57 @@ class FixtureCard extends StatelessWidget {
     final localizations = MaterialLocalizations.of(context);
     final date =
         '${localizations.formatMediumDate(fixture.date)}, ${fixture.date.year}';
+    final details = Semantics(
+      button: true,
+      label: fixture.title,
+      child: InkWell(
+        onTap: () => context.push(matchLocation(fixture), extra: fixture),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FixtureMatchup(fixture: fixture),
+              if (fixture.status == 'upcoming') ...[
+                const SizedBox(height: 6),
+                Text(
+                  [
+                    fixture.kickoff.isEmpty ? 'Kickoff TBA' : fixture.kickoff,
+                    if (fixture.venue.isNotEmpty) fixture.venue,
+                  ].join(' · '),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Brand.secondary),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    final panel = Panel(
+      featured: featured,
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          if (fill) Expanded(child: details) else details,
+          if (availability)
+            AvailabilityCardFooter(
+              fixture: fixture,
+              prompt: featured,
+              onAnswer: () =>
+                  context.push(matchLocation(fixture), extra: fixture),
+            ),
+        ],
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Eyebrow(date),
         const SizedBox(height: 8),
-        Panel(
-          featured: featured,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Semantics(
-                button: true,
-                label: fixture.title,
-                child: InkWell(
-                  onTap: () =>
-                      context.push(matchLocation(fixture), extra: fixture),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    child: Column(
-                      children: [
-                        FixtureMatchup(fixture: fixture),
-                        if (fixture.status == 'upcoming') ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            [
-                              fixture.kickoff.isEmpty
-                                  ? 'Kickoff TBA'
-                                  : fixture.kickoff,
-                              if (fixture.venue.isNotEmpty) fixture.venue,
-                            ].join(' · '),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Brand.secondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (availability)
-                AvailabilityCardFooter(
-                  fixture: fixture,
-                  prompt: featured,
-                  onAnswer: () =>
-                      context.push(matchLocation(fixture), extra: fixture),
-                ),
-            ],
-          ),
-        ),
+        if (fill) Expanded(child: panel) else panel,
       ],
     );
   }

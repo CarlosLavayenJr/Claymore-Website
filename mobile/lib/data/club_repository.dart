@@ -22,12 +22,13 @@ class ClubRepository {
     final base = ApiBase.tryParse(apiBaseUrl);
     if (base == null) return _loadFallback();
 
-    final (fixtures, practice) = await (
+    final (fixtures, practice, events) = await (
       _loadApi(base.uri('/v1/fixtures'), parseFixtures),
       _loadApi(
         base.uri('/v1/practices/schedule'),
         (payload) => Practice(payload as Map<String, dynamic>),
       ),
+      _loadApi(base.uri('/v1/practices'), parseCalendarEvents),
     ).wait;
     final fallback = fixtures == null || practice == null
         ? await _loadFallback()
@@ -35,6 +36,8 @@ class ClubRepository {
     return ClubData.parts(
       fixtures: fixtures ?? fallback!.fixtures,
       practice: practice ?? fallback!.practice,
+      // Events are extra: when only they fail, the calendar shows games.
+      events: events ?? fallback?.events ?? const [],
       isSnapshot: fixtures == null && fallback!.isSnapshot,
     );
   }
