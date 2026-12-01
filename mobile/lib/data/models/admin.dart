@@ -57,14 +57,36 @@ class AdminJoinRequest {
       status = _opt(json['status']) ?? 'pending',
       createdAt = DateTime.tryParse(
         (json['createdAt'] ?? json['requestedAt']) as String? ?? '',
-      );
+      ),
+      matches = [
+        for (final match in (json['matches'] as List?) ?? const [])
+          if (match is Map<String, dynamic> && match['email'] is String)
+            JoinMatch.fromJson(match),
+      ];
 
   final String id, email, status;
+
+  /// Invited people this may be (same first and last name). An admin
+  /// confirms one with [AdminRepository.linkJoinRequest].
+  final List<JoinMatch> matches;
 
   /// `google` or `apple`.
   final String? provider;
   final String? name, phone, message;
   final DateTime? createdAt;
+
+  String get label => name ?? email;
+}
+
+/// An invited person a join request may be: `{email, name, role}`.
+class JoinMatch {
+  JoinMatch.fromJson(Map<String, dynamic> json)
+    : email = json['email'] as String,
+      name = _opt(json['name']),
+      role = _opt(json['role']) ?? 'player';
+
+  final String email, role;
+  final String? name;
 
   String get label => name ?? email;
 }

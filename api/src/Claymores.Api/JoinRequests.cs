@@ -7,7 +7,13 @@ using Npgsql;
 
 internal sealed record JoinRequest(
     Guid Id, string Provider, string Email, string Name, string? Phone, string? Message, string Status,
-    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, IReadOnlyList<JoinMatch>? Matches = null);
+
+/// <summary>An invited person a pending request may be (same first and last name, or both names in the
+/// invited email). Only a suggestion: an admin confirms it with <c>POST .../{id}/link</c>.</summary>
+internal sealed record JoinMatch(string Email, string? Name, string Role);
+
+internal sealed record JoinLink(string? Email);
 
 internal sealed record GoogleJoinRequest(string? IdToken, string? Name, string? Phone, string? Message);
 internal sealed record AppleJoinRequest(string? IdentityToken, string? RawNonce, string? Name, string? Phone, string? Message);
@@ -15,7 +21,7 @@ internal sealed record JoinApproval(string? Role);
 internal sealed record JoinDenial(string? Reason);
 
 internal enum JoinSubmitResult { Created, Updated, DeniedRecently }
-internal enum JoinDecisionResult { Done, NotFound, NotPending, Self }
+internal enum JoinDecisionResult { Done, NotFound, NotPending, Self, NotInvited, LinkedElsewhere }
 
 /// <summary>
 /// "Request to join": a signed-in but uninvited Google or Apple user asks for access, and an
@@ -165,6 +171,145 @@ internal sealed class JoinRequestStore(NpgsqlDataSource dataSource, ClubInvitati
     private static bool IsSelf(string? adminEmail, string email) =>
         adminEmail is not null && ClubInvitations.Normalize(adminEmail) == ClubInvitations.Normalize(email);
 
+    /// <summary>Adds name-match suggestions to each pending request.</summary>
+    public async Task<List<JoinRequest>> WithMatchesAsync(List<JoinRequest> requests, CancellationToken ct)
+    {
+        if (!requests.Any(r => r.Status == "pending")) return requests;
+        var invited = new List<JoinMatch>();
+        await using (var command = dataSource.CreateCommand("""
+            SELECT i.email, i.role,
+                   (SELECT m.display_name FROM club_members m
+                    WHERE lower(btrim(m.email)) = i.email AND m.display_name IS NOT NULL
+                    ORDER BY m.first_sign_in_at LIMIT 1)
+            FROM club_invitations i
+            """))
+        {
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                invited.Add(new(reader.GetString(0), reader.IsDBNull(2) ? null : reader.GetString(2), reader.GetString(1)));
+        }
+        return [.. requests.Select(r => r.Status == "pending"
+            ? r with { Matches = Suggest(r.Name, r.Email, invited) }
+            : r)];
+    }
+
+    /// <summary>
+    /// Invited people this request may be: the same first and last name (accents, case and middle
+    /// names ignored), or, for someone who never signed in, both names inside the invited email
+    /// ("zach.crosby@…"). Never the request's own email.
+    /// </summary>
+    internal static List<JoinMatch> Suggest(string name, string email, IEnumerable<JoinMatch> invited)
+    {
+        var words = NameWords(name);
+        if (words.Length < 2) return [];
+        var (first, last) = (words[0], words[^1]);
+        var own = ClubInvitations.Normalize(email);
+        return [.. invited.Where(i =>
+        {
+            if (ClubInvitations.Normalize(i.Email) == own) return false;
+            if (i.Name is { } invitedName)
+            {
+                var theirs = NameWords(invitedName);
+                return theirs.Length >= 2 && theirs[0] == first && theirs[^1] == last;
+            }
+            var local = Letters(i.Email.Split('@')[0]);
+            return first.Length >= 2 && last.Length >= 2 && local.Contains(first) && local.Contains(last);
+        }).OrderBy(i => i.Name is null).ThenBy(i => i.Email, StringComparer.Ordinal).Take(3)];
+    }
+
+    private static string[] NameWords(string name) =>
+        [.. name.Split([' ', '-', '.', ','], StringSplitOptions.RemoveEmptyEntries).Select(Letters).Where(w => w.Length > 0)];
+
+    private static string Letters(string text)
+    {
+        var plain = text.Normalize(System.Text.NormalizationForm.FormD);
+        return new string([.. plain.Where(char.IsLetter).Select(char.ToLowerInvariant)]);
+    }
+
+    /// <summary>
+    /// Confirms a suggested match: this request's Google or Apple account signs in as the invited
+    /// <paramref name="email"/>'s member from now on (created here if that person never signed in),
+    /// and the request is marked approved. Its own email is not invited.
+    /// </summary>
+    public async Task<(JoinDecisionResult Result, JoinRequest? Request)> LinkAsync(Guid id, string email,
+        string? adminEmail, CancellationToken ct)
+    {
+        email = ClubInvitations.Normalize(email);
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        string subject, name, status;
+        await using (var find = new NpgsqlCommand(
+            "SELECT subject, name, status FROM join_requests WHERE id = @id FOR UPDATE", connection, transaction))
+        {
+            find.Parameters.AddWithValue("id", id);
+            await using var reader = await find.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct)) return (JoinDecisionResult.NotFound, null);
+            (subject, name, status) = (reader.GetString(0), reader.GetString(1), reader.GetString(2));
+        }
+        if (status != "pending") return (JoinDecisionResult.NotPending, null);
+
+        await using (var invited = new NpgsqlCommand(
+            "SELECT 1 FROM club_invitations WHERE email = @email", connection, transaction))
+        {
+            invited.Parameters.AddWithValue("email", email);
+            if (await invited.ExecuteScalarAsync(ct) is null) return (JoinDecisionResult.NotInvited, null);
+        }
+
+        string member;
+        await using (var existing = new NpgsqlCommand("""
+            SELECT google_subject FROM club_members WHERE lower(btrim(email)) = @email
+            ORDER BY first_sign_in_at, google_subject LIMIT 1
+            """, connection, transaction))
+        {
+            existing.Parameters.AddWithValue("email", email);
+            member = await existing.ExecuteScalarAsync(ct) as string ?? subject;
+        }
+        if (member == subject)
+        {
+            // Never signed in: this account becomes the invited person's member, under the invited email.
+            await using var create = new NpgsqlCommand("""
+                INSERT INTO club_members (google_subject, email, display_name) VALUES (@subject, @email, @name)
+                ON CONFLICT (google_subject) DO UPDATE SET email = EXCLUDED.email
+                """, connection, transaction);
+            create.Parameters.AddWithValue("subject", subject);
+            create.Parameters.AddWithValue("email", email);
+            create.Parameters.AddWithValue("name", name);
+            await create.ExecuteNonQueryAsync(ct);
+        }
+        await using (var link = new NpgsqlCommand("""
+            INSERT INTO member_identities (provider_subject, member_subject) VALUES (@subject, @member)
+            ON CONFLICT (provider_subject) DO NOTHING
+            """, connection, transaction))
+        {
+            link.Parameters.AddWithValue("subject", subject);
+            link.Parameters.AddWithValue("member", member);
+            await link.ExecuteNonQueryAsync(ct);
+        }
+        await using (var linked = new NpgsqlCommand(
+            "SELECT member_subject FROM member_identities WHERE provider_subject = @subject", connection, transaction))
+        {
+            // An account that already signs in as someone else isn't moved.
+            linked.Parameters.AddWithValue("subject", subject);
+            if (await linked.ExecuteScalarAsync(ct) as string != member)
+                return (JoinDecisionResult.LinkedElsewhere, null);
+        }
+
+        JoinRequest request;
+        await using (var decide = new NpgsqlCommand($"""
+            UPDATE join_requests SET status = 'approved', decided_by = @admin, decided_at = now(), updated_at = now()
+            WHERE id = @id RETURNING {Columns}
+            """, connection, transaction))
+        {
+            decide.Parameters.AddWithValue("id", id);
+            decide.Parameters.AddWithValue("admin", (object?)adminEmail ?? DBNull.Value);
+            await using var reader = await decide.ExecuteReaderAsync(ct);
+            await reader.ReadAsync(ct);
+            request = Read(reader);
+        }
+        await transaction.CommitAsync(ct);
+        return (JoinDecisionResult.Done, request);
+    }
+
     private static JoinRequest Read(NpgsqlDataReader reader) => new(
         reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
         reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5),
@@ -287,7 +432,7 @@ internal static class JoinRequestEndpoints
         admin.MapGet("/", async (string? status, JoinRequestStore store, CancellationToken ct) =>
                 status is not null && !JoinRequestStore.Statuses.Contains(status)
                     ? InvalidRequest("status")
-                    : Results.Ok(await store.ListAsync(status, ct)))
+                    : Results.Ok(await store.WithMatchesAsync(await store.ListAsync(status, ct), ct)))
             .WithSummary("List join requests, optionally by status (pending, approved, or denied)")
             .Produces<List<JoinRequest>>().Produces(400).Produces(401).Produces(403);
 
@@ -304,6 +449,19 @@ internal static class JoinRequestEndpoints
             })
             .AddEndpointFilter(SameOriginGuard.Filter)
             .WithSummary("Approve a join request: invites its email with the given role")
+            .Produces<JoinRequest>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(409);
+
+        admin.MapPost("/{id:guid}/link", async (Guid id, JoinLink? request, ClaimsPrincipal user,
+                JoinRequestStore store, CancellationToken ct) =>
+            {
+                if (request?.Email is not { } email || !ClubInvitations.IsValidEmail(ClubInvitations.Normalize(email)))
+                    return InvalidRequest("email");
+                var (result, linked) = await store.LinkAsync(id, email, user.FindFirstValue("email"), ct);
+                return Decision(result, linked);
+            })
+            .AddEndpointFilter(SameOriginGuard.Filter)
+            .WithSummary("Approve a join request as an invited person: its account signs in as that member")
+            .WithDescription("For someone invited under another email (a work or Outlook address, or Apple's Hide My Email).")
             .Produces<JoinRequest>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(409);
 
         admin.MapPost("/{id:guid}/deny", async (Guid id, JoinDenial? request, ClaimsPrincipal user,
@@ -325,6 +483,8 @@ internal static class JoinRequestEndpoints
         JoinDecisionResult.Done => Results.Ok(request),
         JoinDecisionResult.NotFound => Results.NotFound(),
         JoinDecisionResult.Self => Results.Conflict(new { error = "You can't remove your own admin role." }),
+        JoinDecisionResult.NotInvited => Results.Conflict(new { error = "not_invited" }),
+        JoinDecisionResult.LinkedElsewhere => Results.Conflict(new { error = "linked_elsewhere" }),
         _ => Results.Conflict(new { error = "not_pending" })
     };
 
@@ -398,12 +558,25 @@ internal static class JoinRequestAdminPage
         routes.MapGet("", ShowAsync);
         routes.MapPost("/{id:guid}/approve", ApproveAsync).AddEndpointFilter(SameOriginGuard.Filter);
         routes.MapPost("/{id:guid}/deny", DenyAsync).AddEndpointFilter(SameOriginGuard.Filter);
+        routes.MapPost("/{id:guid}/link", LinkAsync).AddEndpointFilter(SameOriginGuard.Filter);
+    }
+
+    private static async Task<IResult> LinkAsync(Guid id, HttpContext context, JoinRequestStore store, CancellationToken ct)
+    {
+        if (!context.Request.HasFormContentType)
+            return ReturnToPage(context, "invalid");
+        var form = await context.Request.ReadFormAsync(ct);
+        var email = ClubInvitations.Normalize(form["email"].ToString());
+        if (!ClubInvitations.IsValidEmail(email))
+            return ReturnToPage(context, "invalid");
+        var (result, _) = await store.LinkAsync(id, email, context.User.FindFirstValue("email"), ct);
+        return ReturnToPage(context, Notice(result, "linked"));
     }
 
     private static async Task<IResult> ShowAsync(HttpContext context, JoinRequestStore store, CancellationToken ct)
     {
         GoogleSignIn.SetPageHeaders(context);
-        var all = await store.ListAsync(null, ct);
+        var all = await store.WithMatchesAsync(await store.ListAsync(null, ct), ct);
         var pending = all.Where(request => request.Status == "pending").ToList();
         var decided = all.Where(request => request.Status != "pending")
             .OrderByDescending(request => request.UpdatedAt).Take(25).ToList();
@@ -469,6 +642,8 @@ internal static class JoinRequestAdminPage
         JoinDecisionResult.Done => done,
         JoinDecisionResult.NotFound => "missing",
         JoinDecisionResult.Self => "self",
+        JoinDecisionResult.NotInvited => "not-invited",
+        JoinDecisionResult.LinkedElsewhere => "linked-elsewhere",
         _ => "not-pending"
     };
 
@@ -486,7 +661,19 @@ internal static class JoinRequestAdminPage
         var phone = request.Phone is null ? "" : $"<div><dt>Phone</dt><dd>{Encode(request.Phone)}</dd></div>";
         var message = request.Message is null ? "" : $"<div><dt>Message</dt><dd>{Encode(request.Message)}</dd></div>";
         var status = actions ? "" : $" · {(request.Status == "approved" ? "Approved" : "Denied")}";
+        var matches = !actions || request.Matches is not { Count: > 0 } found ? "" : string.Concat(found.Select(match => $"""
+            <div class="join-match">
+              <p><strong>Looks like {Encode(match.Name ?? match.Email)}</strong> ({Encode(match.Email)}), already invited.</p>
+              <form action="{Path}/{request.Id:D}/link" method="post">
+                <input type="hidden" name="email" value="{Encode(match.Email)}">
+                <label class="admin-field"><input type="checkbox" name="confirm" required>
+                  I know it's them: this {provider} account signs in as {Encode(match.Email)} from now on</label>
+                <button class="button" type="submit">Yes, that's them</button>
+              </form>
+            </div>
+            """));
         var forms = !actions ? "" : $"""
+            {matches}
             <div class="join-actions">
               <form action="{Path}/{request.Id:D}/approve" method="post">
                 <label class="admin-field">Role
@@ -523,6 +710,9 @@ internal static class JoinRequestAdminPage
             "approved" => "Request approved. They can sign in now.",
             "approved-admin" => "Request approved. This email was already invited as an admin or coach and keeps that role.",
             "denied" => "Request denied. They can ask again after 24 hours.",
+            "linked" => "Linked. They sign in as the invited member now.",
+            "not-invited" => "That email isn't invited anymore.",
+            "linked-elsewhere" => "That account already signs in as another member.",
             "invalid" => "Choose a role, and keep the reason under 500 characters.",
             "missing" => "This request no longer exists.",
             "not-pending" => "This request was already decided.",

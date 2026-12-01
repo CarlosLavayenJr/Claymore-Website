@@ -207,6 +207,16 @@ class AdminRepository {
         'role': role,
       }, auth: true);
 
+  /// Approves the request as the invited [email] (a suggested match): the
+  /// requester's Google or Apple account signs in as that member from now on.
+  /// 409 `not_invited` when that invite is gone, `linked_elsewhere` when the
+  /// account already signs in as someone else, `not_pending` when decided.
+  Future<void> linkJoinRequest(String id, String email) => _api.postJson(
+    '/v1/admin/join-requests/${_id(id)}/link',
+    {'email': email},
+    auth: true,
+  );
+
   /// Denies the request, with an optional [reason] (up to 500 characters).
   Future<void> denyJoinRequest(String id, {String? reason}) {
     final text = reason?.trim() ?? '';
