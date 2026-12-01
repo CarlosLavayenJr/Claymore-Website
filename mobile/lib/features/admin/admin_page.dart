@@ -367,6 +367,67 @@ class _AdminBodyState extends State<_AdminBody>
     if (reload) await refresh();
   }
 
+  /// Confirms, then approves [request] as the invited [match]: their
+  /// account signs in as that member from now on.
+  Future<void> link(AdminJoinRequest request, JoinMatch match) async {
+    final provider = request.provider == 'apple' ? 'Apple' : 'Google';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Is this ${match.label}?'),
+        content: Text(
+          'Only say yes if you know it’s them. ${request.label}’s $provider '
+          'account (${request.email}) will sign in as ${match.label} '
+          '(${match.email}) from now on, with their dues and history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            key: const Key('confirm-link'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('YES, LINK THEM'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => deciding.add(request.id));
+    String message;
+    var reload = true;
+    try {
+      await widget.admin.linkJoinRequest(request.id, match.email);
+      message =
+          'Linked to ${match.label} (${match.email}). They can sign in now.';
+    } on ApiException catch (e) {
+      message = switch (e.statusCode) {
+        409 when e.error == 'not_pending' =>
+          'That request was already decided.',
+        409 when e.error == 'not_invited' =>
+          '${match.email} isn’t invited anymore.',
+        409 when e.error == 'linked_elsewhere' =>
+          'That account already signs in as another member.',
+        404 => 'That request no longer exists.',
+        403 => 'Only club admins can do that.',
+        401 => 'Your session ended. Sign in again.',
+        _ => 'The club server had a problem. Try again in a minute.',
+      };
+      reload = e.statusCode == 409 || e.statusCode == 404;
+    } on Exception {
+      message = 'Couldn’t reach the club server. Try again.';
+      reload = false;
+    }
+    if (!mounted) return;
+    setState(() => deciding.remove(request.id));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    if (reload) await refresh();
+  }
+
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: refresh,
@@ -634,6 +695,7 @@ class _AdminBodyState extends State<_AdminBody>
                       decide(request, approve: true, role: role),
                   onDeny: (reason) =>
                       decide(request, approve: false, reason: reason),
+                  onLink: (match) => link(request, match),
                 ),
               ),
           ],

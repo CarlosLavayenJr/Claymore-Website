@@ -284,7 +284,7 @@ public sealed class JoinRequestTests(PostgresDatabase database) : IClassFixture<
         Assert.Equal("no-store", list.Headers.CacheControl?.ToString());
         var entry = (await list.Content.ReadFromJsonAsync<List<JsonElement>>(Ct))!
             .Single(item => item.GetProperty("id").GetGuid() == id);
-        Assert.Equal(["id", "provider", "email", "name", "phone", "message", "status", "createdAt", "updatedAt"],
+        Assert.Equal(["id", "provider", "email", "name", "phone", "message", "status", "createdAt", "updatedAt", "matches"],
             entry.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal(("google", "Approve.Me@Example.com", "pending"), (entry.GetProperty("provider").GetString(),
             entry.GetProperty("email").GetString(), entry.GetProperty("status").GetString()));
@@ -347,6 +347,93 @@ public sealed class JoinRequestTests(PostgresDatabase database) : IClassFixture<
         Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
         using var tokens = JsonDocument.Parse(await signIn.Content.ReadAsStringAsync(Ct));
         Assert.Equal("admin", tokens.RootElement.GetProperty("user").GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public void Name_matches_suggest_invited_people()
+    {
+        JoinMatch[] invited =
+        [
+            new("zach@gmail.com", "Zach Crosby", "player"),
+            new("zachary.crosby@work.com", null, "player"),
+            new("zach.other@gmail.com", "Zach Other", "player"),
+            new("crosbyfan@example.com", null, "player"),
+            new("zach@outlook.com", "Zach Crosby", "player"),
+        ];
+        // Case, accents and a middle name don't matter; the request's own email is never suggested.
+        Assert.Equal(["zach@gmail.com", "zachary.crosby@work.com"],
+            JoinRequestStore.Suggest("ZÁCH  M. crosby", "zach@outlook.com", invited).Select(m => m.Email));
+        Assert.Empty(JoinRequestStore.Suggest("Zach", "z@x.com", invited));
+        Assert.Empty(JoinRequestStore.Suggest("Someone Else", "z@x.com", invited));
+    }
+
+    [Fact]
+    public async Task Linking_a_request_to_an_invite_signs_that_account_in_as_the_invited_member()
+    {
+        database.SkipIfUnavailable();
+        var admin = await AdminTokenAsync("linkadmin@example.com");
+
+        // Invited at Gmail and already signed in there once (Google); asks to join from Apple with Outlook.
+        await InviteAsync("linkzach@gmail.com");
+        Assert.Equal(HttpStatusCode.OK, (await Client().PostAsJsonAsync("/v1/auth/mobile/google",
+            new { idToken = FakeGoogleValidator.Token("g-linkzach", "linkzach@gmail.com", name: "Linkzach Crosbyson") }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted,
+            (await AppleRequestAsync("a-linkzach", "linkzach@outlook.com", name: "Linkzach Crosbyson")).StatusCode);
+        var id = await RequestIdAsync("apple", "apple|a-linkzach");
+
+        var list = await Client().SendAsync(Bearer(HttpMethod.Get, "/v1/admin/join-requests?status=pending", admin), Ct);
+        var request = (await list.Content.ReadFromJsonAsync<List<JsonElement>>(Ct))!.Single(r => r.GetProperty("id").GetGuid() == id);
+        var match = Assert.Single(request.GetProperty("matches").EnumerateArray());
+        Assert.Equal("linkzach@gmail.com", match.GetProperty("email").GetString());
+
+        // Only an invited email can be linked.
+        Assert.Equal(HttpStatusCode.Conflict, (await Client().SendAsync(Bearer(HttpMethod.Post,
+            $"/v1/admin/join-requests/{id}/link", admin, new { email = "nobody@example.com" }), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client().SendAsync(Bearer(HttpMethod.Post,
+            $"/v1/admin/join-requests/{id}/link", admin, new { }), Ct)).StatusCode);
+
+        var link = await Client().SendAsync(Bearer(HttpMethod.Post,
+            $"/v1/admin/join-requests/{id}/link", admin, new { email = "linkzach@gmail.com" }), Ct);
+        Assert.Equal(HttpStatusCode.OK, link.StatusCode);
+        Assert.Null(await InvitedRoleAsync("linkzach@outlook.com"));
+
+        // The Apple account now signs in as the Gmail member.
+        var signIn = await Client().PostAsJsonAsync("/v1/auth/mobile/apple", new
+        {
+            identityToken = FakeAppleValidator.Token("a-linkzach", "linkzach@outlook.com", "n-l"),
+            rawNonce = "n-l",
+        }, Ct);
+        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        using var tokens = JsonDocument.Parse(await signIn.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("linkzach@gmail.com", tokens.RootElement.GetProperty("user").GetProperty("email").GetString());
+        Assert.Equal("player", tokens.RootElement.GetProperty("user").GetProperty("role").GetString());
+
+        // Done once: the request is no longer pending.
+
+        Assert.Equal(HttpStatusCode.Conflict, (await Client().SendAsync(Bearer(HttpMethod.Post,
+            $"/v1/admin/join-requests/{id}/link", admin, new { email = "linkzach@gmail.com" }), Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Linking_to_an_invite_that_never_signed_in_creates_that_member()
+    {
+        database.SkipIfUnavailable();
+        var admin = await AdminTokenAsync("linkadmin2@example.com");
+        await InviteAsync("newbie.player@gmail.com");
+        Assert.Equal(HttpStatusCode.Accepted,
+            (await AppleRequestAsync("a-newbie", "np@outlook.com", name: "Newbie Player")).StatusCode);
+        var id = await RequestIdAsync("apple", "apple|a-newbie");
+
+        Assert.Equal(HttpStatusCode.OK, (await Client().SendAsync(Bearer(HttpMethod.Post,
+            $"/v1/admin/join-requests/{id}/link", admin, new { email = "Newbie.Player@gmail.com" }), Ct)).StatusCode);
+        var signIn = await Client().PostAsJsonAsync("/v1/auth/mobile/apple", new
+        {
+            identityToken = FakeAppleValidator.Token("a-newbie", "np@outlook.com", "n-nb"),
+            rawNonce = "n-nb",
+        }, Ct);
+        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        using var tokens = JsonDocument.Parse(await signIn.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("newbie.player@gmail.com", tokens.RootElement.GetProperty("user").GetProperty("email").GetString());
     }
 
     [Fact]
@@ -1228,6 +1315,20 @@ public sealed class JoinRequestTests(PostgresDatabase database) : IClassFixture<
             Form($"{JoinRequestAdminPage.Path}/{second:D}/deny", new() { ["reason"] = "" }, true), Ct);
         Assert.Equal($"{JoinRequestAdminPage.Path}?notice=denied", denied.Headers.Location?.ToString());
         Assert.Equal("denied", await GoogleStatusAsync("g-page2", "page2@example.com"));
+
+        // A request whose name matches an invite under another email offers "Yes, that's them".
+        await InviteAsync("pagethree.person@gmail.com");
+        Assert.Equal(HttpStatusCode.Accepted,
+            (await AppleRequestAsync("a-page3", "p3@outlook.com", name: "Pagethree Person")).StatusCode);
+        var third = await RequestIdAsync("apple", "apple|a-page3");
+        var withMatch = new HttpRequestMessage(HttpMethod.Get, JoinRequestAdminPage.Path);
+        withMatch.Headers.Add("Cookie", cookie);
+        var matchHtml = await (await Client().SendAsync(withMatch, Ct)).Content.ReadAsStringAsync(Ct);
+        Assert.Contains("Looks like pagethree.person@gmail.com", matchHtml);
+        Assert.Contains($"{JoinRequestAdminPage.Path}/{third:D}/link", matchHtml);
+        var linked = await Client().SendAsync(Form($"{JoinRequestAdminPage.Path}/{third:D}/link",
+            new() { ["email"] = "pagethree.person@gmail.com", ["confirm"] = "on" }, true), Ct);
+        Assert.Equal($"{JoinRequestAdminPage.Path}?notice=linked", linked.Headers.Location?.ToString());
     }
 
     /// <summary>A session cookie as the Google sign-in flow would issue it.</summary>
