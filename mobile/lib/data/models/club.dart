@@ -105,6 +105,9 @@ class ClubData {
     return ClubData.parts(
       fixtures: parseFixtures(result['matches']),
       practice: Practice(result['practice'] as Map<String, dynamic>?),
+      events: result['events'] == null
+          ? const []
+          : parseCalendarEvents(result['events']),
       isSnapshot: isSnapshot,
     );
   }
@@ -112,12 +115,77 @@ class ClubData {
   ClubData.parts({
     required this.fixtures,
     required this.practice,
+    this.events = const [],
     required this.isSnapshot,
   });
 
   final List<Fixture> fixtures;
   final Practice practice;
+
+  /// One-off club events and festivals from the CMS (socials, work days,
+  /// the banquet, tournaments). Weekly practice is [practice], not here.
+  final List<CalendarEvent> events;
   final bool isSnapshot;
+}
+
+enum CalendarEventKind { event, festival }
+
+/// A Sanity "Club Event", festival, or one-off practice-calendar entry.
+class CalendarEvent {
+  CalendarEvent(Map<String, dynamic> json)
+    : id = (json['id'] ?? json['_id']) as String,
+      kind = json['eventType'] == 'festival'
+          ? CalendarEventKind.festival
+          : CalendarEventKind.event,
+      title = (json['title'] as String).trim(),
+      date = DateTime.parse(json['startDate'] as String),
+      time = formatTime(_text(json['time'])),
+      venue = _text(json['venue']),
+      address = _text(json['address']),
+      description = _text(json['description']),
+      socialVenue = _text(json['socialVenue']),
+      socialAddress = _text(json['socialAddress']),
+      participants = [
+        for (final name in (json['participants'] as List?) ?? const [])
+          if (name is String && name.trim().isNotEmpty) name.trim(),
+      ];
+
+  final String id, title, time, venue, address, description;
+  final String socialVenue, socialAddress;
+  final CalendarEventKind kind;
+  final DateTime date;
+  final List<String> participants;
+
+  bool get isFestival => kind == CalendarEventKind.festival;
+
+  /// Where to send people: the venue name when there is one, else the address.
+  String get place => venue.isNotEmpty ? venue : address;
+
+  /// What maps should search for: the street address when known.
+  String get directions => address.isNotEmpty ? address : venue;
+
+  /// The season this falls in, by its closing year (Aug 2026 → 2027), like
+  /// [Fixture.season].
+  int get season => date.month >= 8 ? date.year + 1 : date.year;
+
+  static String _text(Object? value) => value is String ? value.trim() : '';
+}
+
+/// Parses the CMS calendar list, keeping one-off entries. Recurring practice
+/// definitions are skipped: weekly practice has its own card. One malformed
+/// item is skipped instead of discarding the list.
+List<CalendarEvent> parseCalendarEvents(Object? payload) {
+  final events = <CalendarEvent>[];
+  for (final item in payload as List) {
+    try {
+      final json = item as Map<String, dynamic>;
+      if (json['active'] == false || json['recurring'] == true) continue;
+      events.add(CalendarEvent(json));
+    } catch (error) {
+      debugPrint('Skipping an invalid calendar event: $error');
+    }
+  }
+  return List.unmodifiable(events);
 }
 
 /// Parses each fixture on its own: one malformed item is skipped (and logged

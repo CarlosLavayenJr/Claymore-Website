@@ -266,9 +266,11 @@ void main() {
 
   testWidgets('the club event is not a team link', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Fixtures'));
+    await tester.tap(find.text('Calendar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('History'));
+    await tester.tap(find.byKey(const Key('calendar-when')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History').last);
     await tester.pumpAndSettle();
     final event = find.ancestor(
       of: find.text('ANNUAL HIGHLAND GAMES'),
