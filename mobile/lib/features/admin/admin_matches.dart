@@ -9,20 +9,22 @@ import '../../data/teams.dart';
 import '../../shared/team_logo.dart';
 import '../../shared/widgets.dart';
 
-/// The next [limit] Claymores matches still to play, soonest first, as on
-/// the website's Club Admin. Club events (the Highland Games) count: the
-/// club plays there.
+/// The Claymores matches still to play, soonest first. Club events (the
+/// Highland Games) count: the club plays there. With no [limit] every
+/// upcoming match is returned, so the admin Matches tab shows the whole
+/// season; pass [limit] for short previews.
 List<Fixture> upcomingClaymoresMatches(
   Iterable<Fixture> fixtures,
   DateTime today, {
-  int limit = 6,
-}) =>
-    (fixtures
-            .where((f) => f.status == 'upcoming' && !f.date.isBefore(today))
-            .toList()
-          ..sort((a, b) => a.date.compareTo(b.date)))
-        .take(limit)
-        .toList(growable: false);
+  int? limit,
+}) {
+  final matches = fixtures
+      .where((f) => f.status == 'upcoming' && !f.date.isBefore(today))
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  return (limit == null ? matches : matches.take(limit))
+      .toList(growable: false);
+}
 
 /// One upcoming match for admins: who can play and the lineup's state.
 /// [availability] / [lineup] are null when they didn't load.
