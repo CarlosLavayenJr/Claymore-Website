@@ -5,10 +5,7 @@
 export interface City {
     slug: string
     name: string // "Kissimmee"
-    fullName: string // "Kissimmee, FL"
-    driveMinutes: number // approx drive to the Claymores' Orlando training ground
-    direction: string // "south" / "north" / etc — for prose
-    landmarks: string[] // local landmarks for natural copy
+    mapOrigin: string
     intro: string // 1–2 sentence intro
 }
 
@@ -17,256 +14,184 @@ export const CITIES: City[] = [
     {
         slug: 'kissimmee',
         name: 'Kissimmee',
-        fullName: 'Kissimmee, FL',
-        driveMinutes: 30,
-        direction: 'south',
-        landmarks: ['Lake Tohopekaliga', 'Old Town', 'Osceola County'],
+        mapOrigin: 'Kissimmee, FL',
         intro:
-            'Looking for a rugby club near Kissimmee? The Central Florida Claymores RFC are the closest USA Rugby D3 option, just a short drive north into Orlando.',
+            "Play club rugby with the Central Florida Claymores RFC. If you're coming from Kissimmee or elsewhere in Osceola County, use the practice details below to plan your trip to training.",
     },
     {
         slug: 'winter-park',
         name: 'Winter Park',
-        fullName: 'Winter Park, FL',
-        driveMinutes: 20,
-        direction: 'east',
-        landmarks: ['Park Avenue', 'Rollins College', 'Orange County'],
+        mapOrigin: 'Winter Park, FL',
         intro:
-            'The Central Florida Claymores RFC are the rugby club for Winter Park. Orlando is an easy drive west from Winter Park, putting club rugby comfortably within reach.',
+            "The Central Florida Claymores RFC welcome Winter Park players to training. If you're new to rugby, come along to learn the game and meet the team.",
     },
     {
         slug: 'lake-mary',
         name: 'Lake Mary',
-        fullName: 'Lake Mary, FL',
-        driveMinutes: 35,
-        direction: 'north',
-        landmarks: ['Heathrow', 'Seminole County', 'I-4 corridor'],
+        mapOrigin: 'Lake Mary, FL',
         intro:
-            'If you live in Lake Mary and want to play rugby in Central Florida, the Claymores are your club. Orlando is roughly 35 minutes south down I-4 — close enough for serious commitment to club rugby.',
+            "Looking for senior club rugby near Lake Mary? The Central Florida Claymores RFC welcome players from Seminole County, from beginners to returning players.",
     },
     {
         slug: 'clermont',
         name: 'Clermont',
-        fullName: 'Clermont, FL',
-        driveMinutes: 35,
-        direction: 'west',
-        landmarks: ['Lake Minneola', 'Citrus Tower', 'Lake County'],
+        mapOrigin: 'Clermont, FL',
         intro:
-            'The Central Florida Claymores RFC welcome players from across Lake County, including Clermont. Orlando is a straight shot east on Highway 50 — putting club rugby easily within reach.',
+            "If you're based in Clermont or elsewhere in Lake County, you're welcome at Central Florida Claymores RFC training. Check the current venue before making the trip.",
     },
 
-    // West Orange County (closest to the Orlando training ground)
+    // West Orange County
     {
         slug: 'ocoee',
         name: 'Ocoee',
-        fullName: 'Ocoee, FL',
-        driveMinutes: 10,
-        direction: 'east',
-        landmarks: ['West Oaks Mall', 'Lake Olympia', 'West Orange County'],
+        mapOrigin: 'Ocoee, FL',
         intro:
-            "Ocoee is one of the closest cities to the Claymores. The Central Florida Claymores RFC are Orlando's USA Rugby D3 club — our training ground is roughly 10 minutes east on Colonial Drive.",
+            "If you're looking for club rugby near Ocoee, you're welcome at Central Florida Claymores RFC practice. Use the directions below to reach the current practice ground from west Orange County.",
     },
     {
         slug: 'apopka',
         name: 'Apopka',
-        fullName: 'Apopka, FL',
-        driveMinutes: 15,
-        direction: 'south',
-        landmarks: ['Wekiwa Springs', 'Northwest Recreation Complex', 'Lake Apopka'],
+        mapOrigin: 'Apopka, FL',
         intro:
-            "Apopka residents are some of the closest to the Claymores. The Central Florida Claymores RFC are Orlando's USA Rugby D3 club, just 15 minutes south down 441.",
+            "If you're in Apopka and looking for a team, come meet the Central Florida Claymores RFC at practice. You can join in whether you've played before or are new to rugby.",
     },
     {
         slug: 'winter-garden',
         name: 'Winter Garden',
-        fullName: 'Winter Garden, FL',
-        driveMinutes: 20,
-        direction: 'east',
-        landmarks: ['Plant Street', 'West Orange Trail', 'Garden Theatre'],
+        mapOrigin: 'Winter Garden, FL',
         intro:
-            'The Central Florida Claymores RFC are the closest rugby club to Winter Garden. Orlando is a quick trip east on Colonial Drive — close enough for Winter Garden athletes to commit to club rugby.',
+            "The Central Florida Claymores RFC welcome players from Winter Garden and across west Orange County. See the current practice address and get directions before your first visit.",
     },
     {
         slug: 'windermere',
         name: 'Windermere',
-        fullName: 'Windermere, FL',
-        driveMinutes: 20,
-        direction: 'north',
-        landmarks: ['Butler Chain of Lakes', 'Isleworth', 'West Orange'],
+        mapOrigin: 'Windermere, FL',
         intro:
-            'Looking for rugby near Windermere? The Central Florida Claymores RFC are based in Orlando, roughly 20 minutes north of Windermere.',
+            "Looking to play rugby near Windermere? The Central Florida Claymores RFC welcome newcomers and experienced players at club practice.",
     },
 
     // Seminole County (north corridor)
     {
         slug: 'maitland',
         name: 'Maitland',
-        fullName: 'Maitland, FL',
-        driveMinutes: 15,
-        direction: 'south',
-        landmarks: ['Lake Lily', 'Maitland Art Center', 'Orange County'],
+        mapOrigin: 'Maitland, FL',
         intro:
-            'Maitland is a short drive from the Claymores. The Central Florida Claymores RFC are based in Orlando, about 15 minutes south of Maitland.',
+            "The Central Florida Claymores RFC welcome players coming from Maitland. Check the practice schedule below and get in touch if you'd like to meet someone from the team before your first session.",
     },
     {
         slug: 'altamonte-springs',
         name: 'Altamonte Springs',
-        fullName: 'Altamonte Springs, FL',
-        driveMinutes: 20,
-        direction: 'south',
-        landmarks: ['Cranes Roost Park', 'Altamonte Mall', 'Seminole County'],
+        mapOrigin: 'Altamonte Springs, FL',
         intro:
-            'The Central Florida Claymores RFC are the rugby club for Altamonte Springs and the broader Seminole County area. Orlando is 20 minutes south — a short trip for Seminole County athletes.',
+            "If you're in Altamonte Springs and want to try rugby, the Central Florida Claymores RFC welcome beginners at practice. Returning players are welcome too.",
     },
     {
         slug: 'sanford',
         name: 'Sanford',
-        fullName: 'Sanford, FL',
-        driveMinutes: 30,
-        direction: 'south',
-        landmarks: ['Lake Monroe', 'Historic Downtown Sanford', 'Seminole County'],
+        mapOrigin: 'Sanford, FL',
         intro:
-            'Sanford players join the Central Florida Claymores RFC for serious USA Rugby D3 competition. Orlando is 30 minutes south of Sanford — manageable for athletes committed to club rugby.',
+            "If you're coming from Sanford to train with the Central Florida Claymores RFC, check the practice schedule and directions before setting out. New players are welcome throughout the season.",
     },
 
     // East Orlando / UCF corridor (recruiting hub)
     {
         slug: 'oviedo',
         name: 'Oviedo',
-        fullName: 'Oviedo, FL',
-        driveMinutes: 30,
-        direction: 'west',
-        landmarks: ['Oviedo on the Park', 'UCF area', 'Seminole County'],
+        mapOrigin: 'Oviedo, FL',
         intro:
-            'The Central Florida Claymores RFC welcome Oviedo and UCF-area players. Orlando is roughly 30 minutes west of Oviedo.',
+            "The Central Florida Claymores RFC welcome players from Oviedo and nearby communities who want to try or return to club rugby. Find the current training venue below.",
     },
     {
         slug: 'east-orlando',
         name: 'East Orlando',
-        fullName: 'East Orlando / UCF area, FL',
-        driveMinutes: 25,
-        direction: 'west',
-        landmarks: ['University of Central Florida', 'Waterford Lakes', 'Avalon Park'],
+        mapOrigin: 'University of Central Florida, Orlando, FL',
         intro:
-            "If you're in East Orlando or near UCF and looking to play club rugby, the Central Florida Claymores RFC are the senior USA Rugby D3 option in the area. Our Orlando training ground is roughly 25 minutes west of the UCF area.",
+            "Live in East Orlando or near UCF? The Central Florida Claymores RFC welcome players looking for senior club rugby, including players returning to the sport after college.",
     },
 
     // South / Southwest Orlando
     {
         slug: 'dr-phillips',
         name: 'Dr. Phillips',
-        fullName: 'Dr. Phillips, FL',
-        driveMinutes: 20,
-        direction: 'north',
-        landmarks: ['Restaurant Row', 'Sand Lake Road', 'Southwest Orlando'],
+        mapOrigin: 'Dr. Phillips, FL',
         intro:
-            "The Central Florida Claymores RFC are the rugby club for Dr. Phillips and the Restaurant Row corridor. Our Orlando training ground is about 20 minutes north of Dr. Phillips.",
+            "If you're based near Sand Lake Road or elsewhere in Dr. Phillips, you can join Central Florida Claymores RFC training. Check the current address and time before heading to your first session.",
     },
     {
         slug: 'lake-nona',
         name: 'Lake Nona',
-        fullName: 'Lake Nona, FL',
-        driveMinutes: 30,
-        direction: 'northwest',
-        landmarks: ['Medical City', 'Boxi Park', 'Southeast Orlando'],
+        mapOrigin: 'Lake Nona, FL',
         intro:
-            "Lake Nona is one of Central Florida's fastest-growing communities — and the Central Florida Claymores RFC are the rugby club for the area. Our Orlando training ground is 30 minutes northwest of Lake Nona.",
+            "The Central Florida Claymores RFC welcome players coming from Lake Nona and southeast Orlando. Get directions to the club's current training ground before you head out.",
     },
     {
         slug: 'st-cloud',
         name: 'St. Cloud',
-        fullName: 'St. Cloud, FL',
-        driveMinutes: 45,
-        direction: 'north',
-        landmarks: ['East Lake Tohopekaliga', 'Osceola County', 'Narcoossee'],
+        mapOrigin: 'St. Cloud, FL',
         intro:
-            'St. Cloud players seeking serious club rugby join the Central Florida Claymores RFC. Orlando is 45 minutes north of St. Cloud.',
+            "If you're looking for club rugby near St. Cloud, come train with the Central Florida Claymores RFC. Check the weekly fixtures and any schedule changes before leaving Osceola County.",
     },
 
     // East Orlando — additional coverage beyond the broader "East Orlando" page
     {
         slug: 'waterford-lakes',
         name: 'Waterford Lakes',
-        fullName: 'Waterford Lakes, FL',
-        driveMinutes: 20,
-        direction: 'west',
-        landmarks: ['Waterford Lakes Town Center', 'Alafaya Trail', 'East Orlando'],
+        mapOrigin: 'Waterford Lakes, FL',
         intro:
-            'Looking for rugby near Waterford Lakes? The Central Florida Claymores RFC are the closest USA Rugby D3 club — our Orlando training ground is about 20 minutes west on the 408.',
+            "Looking for senior club rugby near Waterford Lakes? Check the Central Florida Claymores RFC practice details and get directions from East Orlando.",
     },
     {
         slug: 'avalon-park',
         name: 'Avalon Park',
-        fullName: 'Avalon Park, FL',
-        driveMinutes: 25,
-        direction: 'west',
-        landmarks: ['Avalon Park Town Center', 'East Orlando', 'Innovation Way'],
+        mapOrigin: 'Avalon Park, FL',
         intro:
-            'Avalon Park residents who want to play club rugby join the Central Florida Claymores RFC. Orlando is roughly 25 minutes west of Avalon Park.',
+            "If you're coming from Avalon Park, you're welcome to join Central Florida Claymores RFC practice. Reach out ahead of your first visit if you have questions about getting started.",
     },
     {
         slug: 'bithlo',
         name: 'Bithlo',
-        fullName: 'Bithlo, FL',
-        driveMinutes: 30,
-        direction: 'west',
-        landmarks: ['East Orange County', 'Highway 50', 'Lake Pickett'],
+        mapOrigin: 'Bithlo, FL',
         intro:
-            "Bithlo and the far east side of Orange County are still close enough for the Claymores. The Central Florida Claymores RFC are based in Orlando, a straight shot west on Highway 50 from Bithlo.",
+            "If you're based in Bithlo or eastern Orange County, come meet the Central Florida Claymores RFC at practice. Check the time and route before making the trip.",
     },
 
     // Seminole County — east/central coverage
     {
         slug: 'casselberry',
         name: 'Casselberry',
-        fullName: 'Casselberry, FL',
-        driveMinutes: 20,
-        direction: 'south',
-        landmarks: ['Lake Concord', 'Seminole County', 'Highway 17-92'],
+        mapOrigin: 'Casselberry, FL',
         intro:
-            'Casselberry residents are some of the closest Seminole County players to the Claymores. The Central Florida Claymores RFC are based in Orlando — about 20 minutes south of Casselberry.',
+            "The Central Florida Claymores RFC welcome Casselberry players to club practice. Beginners can come to learn the basics, and experienced players can get back on the pitch.",
     },
     {
         slug: 'winter-springs',
         name: 'Winter Springs',
-        fullName: 'Winter Springs, FL',
-        driveMinutes: 25,
-        direction: 'south',
-        landmarks: ['Tuscawilla', 'Central Winds Park', 'Seminole County'],
+        mapOrigin: 'Winter Springs, FL',
         intro:
-            'The Central Florida Claymores RFC are the rugby club for Winter Springs and the broader east Seminole area. Orlando is 25 minutes south of Winter Springs.',
+            "If you're looking to play rugby near Winter Springs, join the Central Florida Claymores RFC for a practice. Check the schedule and directions below before you go.",
     },
     {
         slug: 'longwood',
         name: 'Longwood',
-        fullName: 'Longwood, FL',
-        driveMinutes: 25,
-        direction: 'south',
-        landmarks: ['Reiter Park', 'Seminole County', 'Big Tree Park'],
+        mapOrigin: 'Longwood, FL',
         intro:
-            'Longwood players join the Central Florida Claymores RFC for serious USA Rugby D3 competition. Orlando is about 25 minutes south of Longwood.',
+            "Longwood players looking for senior club rugby are welcome to train with the Central Florida Claymores RFC. Bring athletic clothes and cleats if you have them.",
     },
 
     // West Orange + Lake County — additional coverage
     {
         slug: 'horizon-west',
         name: 'Horizon West',
-        fullName: 'Horizon West, FL',
-        driveMinutes: 25,
-        direction: 'north',
-        landmarks: ['Hamlin', 'Lakeside Village', 'West Orange County'],
+        mapOrigin: 'Horizon West, FL',
         intro:
-            "Horizon West is one of Central Florida's fastest-growing master-planned communities — and the Central Florida Claymores RFC are the closest senior club for residents. Orlando is 25 minutes north — easily reachable for Horizon West athletes.",
+            "If you're based in Horizon West, the Central Florida Claymores RFC welcome you to club practice. Use the directions below to plan the trip from west Orange County.",
     },
     {
         slug: 'minneola',
         name: 'Minneola',
-        fullName: 'Minneola, FL',
-        driveMinutes: 35,
-        direction: 'east',
-        landmarks: ['Lake Minneola', 'Lake County', 'Highway 27'],
+        mapOrigin: 'Minneola, FL',
         intro:
-            'Minneola sits right at the doorstep of Clermont and the broader Lake County rugby community. The Central Florida Claymores RFC are based in Orlando, about 35 minutes east of Minneola.',
+            "Looking for a rugby club near Minneola? Train with the Central Florida Claymores RFC and check where practice is being held before you drive in from Lake County.",
     },
 ]
 
