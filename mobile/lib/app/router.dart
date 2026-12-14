@@ -115,12 +115,12 @@ GoRouter buildRouter() {
       ),
       GoRoute(
         path: '/club-posts',
-        builder: (_, _) => const ClubPostsPage(),
+        builder: (_, _) => const ClubPostsAccess(),
         routes: [
           GoRoute(
             path: ':id',
             builder: (_, state) =>
-                ClubPostPage(id: state.pathParameters['id']!),
+                ClubPostsAccess(postId: state.pathParameters['id']!),
           ),
         ],
       ),

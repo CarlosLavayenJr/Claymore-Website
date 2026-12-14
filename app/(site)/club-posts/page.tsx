@@ -1,19 +1,24 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { ClaymoresApiClient } from '@/lib/claymores/api-client'
+import { memberApi } from '@/lib/claymores/member'
 
 export const metadata: Metadata = {
     title: 'Club posts',
     description: 'Game reminders and announcements from the Central Florida Claymores.',
-    alternates: { canonical: '/club-posts' },
+    robots: { index: false, follow: false },
 }
 
 const publishedDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'America/New_York' })
 
 export default async function ClubPostsPage() {
-    const baseUrl = process.env.CLAYMORES_API_BASE_URL?.trim()
-    const result = baseUrl ? await new ClaymoresApiClient({ baseUrl }).clubPosts() : null
+    const session = await memberApi()
+    if (!session) redirect('/sign-in?callbackUrl=%2Fclub-posts')
+
+    const result = await session.api.playerClubPosts()
+    if (!result.ok && result.status === 401) redirect('/sign-in?error=expired&callbackUrl=%2Fclub-posts')
+    if (!result.ok && result.status === 403) notFound()
 
     return (
         <div className="container mx-auto max-w-4xl px-4 py-12">
@@ -22,7 +27,7 @@ export default async function ClubPostsPage() {
                 <h1 className="mb-3 mt-3 font-claymore text-5xl text-[#111111] md:text-6xl">Club posts</h1>
                 <div className="mx-auto h-px w-12 bg-[#fd80b5]" aria-hidden="true" />
             </header>
-            {!result?.ok ? (
+            {!result.ok ? (
                 <p className="text-center text-muted-foreground">Club posts are temporarily unavailable.</p>
             ) : result.data.length === 0 ? (
                 <p className="text-center text-muted-foreground">No club posts yet.</p>

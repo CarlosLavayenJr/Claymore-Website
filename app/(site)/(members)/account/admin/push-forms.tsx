@@ -42,7 +42,7 @@ export function ClubPostForm({ initialId }: { initialId: string }) {
                     <option value="all">All subscribers</option>
                 </select>
                 <p className="mt-1 text-sm text-[#555555]" id="club-post-audience-help">
-                    The audience applies to the push. Club posts are public.
+                    The audience applies to the push. Club posts require sign-in.
                 </p>
                 {locked && <input type="hidden" name="audience" value={state.draft?.audience ?? 'players'} />}
             </div>

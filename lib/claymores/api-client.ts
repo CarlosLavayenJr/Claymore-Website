@@ -284,8 +284,8 @@ export class ClaymoresApiClient {
         return { ok: false, status: response.status, error, field, body: parsed }
     }
 
-    clubPosts() {
-        return this.request<ClubPost[]>('GET', '/v1/club-posts')
+    playerClubPosts() {
+        return this.request<ClubPost[]>('GET', '/v1/club-posts/players')
     }
 
     publishClubPost(post: ClubPostInput) {

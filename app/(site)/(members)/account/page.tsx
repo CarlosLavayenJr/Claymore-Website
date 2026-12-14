@@ -222,6 +222,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
                     </Notice>
                 )}
 
+                {me.ok && plays(me.data.role) && (
+                    <Link href="/club-posts" className={linkClass}>Club posts and match reminders</Link>
+                )}
+
                 <UpcomingMatches
                     api={api}
                     subject={user.subject}
