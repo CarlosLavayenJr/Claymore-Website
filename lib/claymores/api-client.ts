@@ -200,6 +200,12 @@ export type Lineup = {
 
 export type SaveLineupInput = { slots: { number: number; subject: string }[]; publish: boolean }
 
+export type ClubPost = { id: string; title: string; body: string; publishedAt: string }
+export type ClubPostAlert = 'matches' | 'practice' | null
+export type ClubPostInput = { id: string; title: string; body: string; alert: ClubPostAlert }
+export type ClubPostPushStatus = 'none' | 'pending' | 'sent' | 'failed'
+export type DuesReminderResult = { notified: number; alreadyReminded: number; noOptIn: number; failed: number }
+
 export type ApiResult<T> =
     | { ok: true; status: number; data: T }
     | { ok: false; status: number; error: string | null; field?: string | null; body: unknown }
@@ -239,7 +245,7 @@ export class ClaymoresApiClient {
         })
     }
 
-    async request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
+    async request<T>(method: string, path: string, body?: unknown, timeoutMs = this.timeoutMs): Promise<ApiResult<T>> {
         const headers: Record<string, string> = { Accept: 'application/json' }
         if (body !== undefined) headers['Content-Type'] = 'application/json'
         if (this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`
@@ -251,7 +257,7 @@ export class ClaymoresApiClient {
                 headers,
                 body: body === undefined ? undefined : JSON.stringify(body),
                 cache: 'no-store',
-                signal: AbortSignal.timeout(this.timeoutMs),
+                signal: AbortSignal.timeout(timeoutMs),
             })
         } catch {
             return { ok: false, status: UNREACHABLE, error: 'unreachable', body: null }
@@ -275,6 +281,18 @@ export class ClaymoresApiClient {
             : typeof record.status === 'string' ? record.status : null
         const field = typeof record.field === 'string' ? record.field : null
         return { ok: false, status: response.status, error, field, body: parsed }
+    }
+
+    clubPosts() {
+        return this.request<ClubPost[]>('GET', '/v1/club-posts')
+    }
+
+    publishClubPost(post: ClubPostInput) {
+        return this.request<{ pushStatus: ClubPostPushStatus }>('POST', '/v1/club-posts', post, 15_000)
+    }
+
+    remindOutstandingDues() {
+        return this.request<DuesReminderResult>('POST', '/v1/admin/dues/reminders', undefined, 15_000)
     }
 
     // --- Auth (no bearer) ---

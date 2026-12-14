@@ -7,6 +7,7 @@ import { CopyLink } from './copy-link'
 import { MembersSection } from './members-section'
 import { DuesSection } from './dues-section'
 import { MatchesSection } from './matches-section'
+import { ClubPostsSection } from './club-posts-section'
 import { AdminSection } from '@/components/members/admin-section'
 import { ConfirmSubmit } from '@/components/members/confirm-submit'
 import {
@@ -236,11 +237,12 @@ function InviteLinkPanel({ links, origin }: { links: ApiResult<InviteLink[]>; or
     )
 }
 
-type Tab = 'matches' | 'people' | 'dues'
+type Tab = 'matches' | 'people' | 'dues' | 'posts'
 const TABS: { id: Tab; label: string }[] = [
     { id: 'matches', label: 'Matches' },
     { id: 'people', label: 'People' },
     { id: 'dues', label: 'Dues' },
+    { id: 'posts', label: 'Club posts' },
 ]
 const PEOPLE_RESULTS = ['approved', 'denied', 'invited', 'removed', 'link_created', 'link_revoked', 'name_saved', 'name_invalid', 'not_pending', 'member_saved', 'forbidden', 'conflict']
 const DUES_RESULTS = ['dues_removed', 'payment_undone', 'payment_undone_card', 'note_saved', 'undo_reason', 'payment_invalid', 'checkout_cancelled', 'checkout_paid', 'checkout_too_recent', 'checkout_processing', 'checkout_not_pending']
@@ -301,7 +303,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
     const selfEmail = (me.ok ? me.data.email : session.token.api.user.email)?.toLowerCase()
     const canSetRoles = isSuperAdmin(role)
 
-    const tab = tabFor(params)
+    const tab = params.tab === 'posts' && canSetRoles ? 'posts' : tabFor(params)
     const [requests, invitations, links, members, dues, nextMatch] = await Promise.all([
         api.joinRequests('pending'), api.invitations(), api.inviteLinks(), api.members(), api.allDues(),
         getMatches().then(all => upcomingMatches(all, todayInOrlando())[0] ?? null).catch(() => null),
@@ -348,8 +350,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     )}
                 </div>
 
-                <nav aria-label="Club admin" className="flex gap-1 border-b border-[#EAEAEA]">
-                    {TABS.map(t => (
+                <nav aria-label="Club admin" className="flex flex-wrap gap-1 border-b border-[#EAEAEA]">
+                    {TABS.filter(t => t.id !== 'posts' || canSetRoles).map(t => (
                         <Link
                             key={t.id}
                             href={`?tab=${t.id}`}
@@ -449,6 +451,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                 </>}
 
                 {tab === 'dues' && <DuesSection api={api} />}
+                {tab === 'posts' && <ClubPostsSection />}
             </div>
         </>
     )
