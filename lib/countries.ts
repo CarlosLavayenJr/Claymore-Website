@@ -2,7 +2,7 @@ const sanityImages = 'https://cdn.sanity.io/images/bw1seoll/production'
 
 function clubPhoto(id: string, width: number, height: number, alt: string) {
     return {
-        _id: `image-${id}-${width}x${height}.jpg?w=1800&fit=max&auto=format`,
+        _id: `image-${id}-${width}x${height}-jpg`,
         url: `${sanityImages}/${id}-${width}x${height}.jpg?w=1800&fit=max&auto=format`,
         aspectRatio: width / height,
         alt,
@@ -14,6 +14,9 @@ export const countries = [
         slug: 'scotland',
         country: 'Scotland',
         language: 'en',
+        languageName: 'English',
+        flag: { src: '/assets/flags/scotland.png', width: 160, height: 96 },
+        openPhoto: 'Open photo',
         ogLocale: 'en_GB',
         title: 'Find your rugby home in Orlando',
         description: 'From Scotland to Central Florida, find a rugby club to call home with the Claymores. New and experienced players are welcome.',
@@ -40,6 +43,9 @@ export const countries = [
         slug: 'brazil',
         country: 'Brasil',
         language: 'pt-BR',
+        languageName: 'Português',
+        flag: { src: '/assets/flags/brazil.png', width: 160, height: 112 },
+        openPhoto: 'Abrir foto',
         ogLocale: 'pt_BR',
         title: 'Seu clube de rugby em Orlando',
         description: 'Saiu do Brasil e quer jogar rugby em Orlando? Conheça os Central Florida Claymores, um clube que recebe jogadores do mundo todo.',
@@ -62,4 +68,38 @@ export const countries = [
             clubPhoto('2fcee478919f86c83c7f86d817bd52ca2d0023fd', 1024, 768, 'Jogadores dos Claymores reunidos no campo depois de um jogo'),
         ],
     },
+    {
+        slug: 'mexico',
+        country: 'México',
+        language: 'es-MX',
+        languageName: 'Español',
+        flag: { src: '/assets/flags/mexico.png', width: 160, height: 91 },
+        openPhoto: 'Abrir foto',
+        ogLocale: 'es_MX',
+        title: 'Juega rugby en Orlando',
+        description: '¿Vienes de México o buscas un club de rugby en Orlando? Conoce a los Central Florida Claymores, consulta los partidos y ven a entrenar.',
+        intro: 'Si vienes de México y buscas dónde jugar rugby en Orlando, ven a conocer a los Claymores.',
+        storyTitle: 'Tu primer entrenamiento con los Claymores',
+        story: [
+            'En el club hay jugadores de muchas partes del mundo. Puedes venir hablando español y con cualquier nivel de experiencia. Si nunca has jugado, te ayudamos a aprender lo básico. Si ya jugabas en México, ven a entrenar con nosotros.',
+            'En la cancha nos apoyamos como equipo, y fuera de ella nos juntamos después de los partidos. Si prefieres conocernos antes de entrenar, consulta el calendario y acompáñanos en un partido en Orlando.',
+        ],
+        visitTitle: 'Ven a ver un partido',
+        visit: 'Revisa el calendario para encontrar el próximo partido de local. Ahí verás la hora y la cancha.',
+        join: 'Ven a entrenar',
+        fixtures: 'Ver el calendario',
+        gallery: 'Los Claymores en la cancha',
+        hub: 'Club internacional',
+        hero: clubPhoto('879bdbe27b4ffee9c27cb05ab27022a0c46696df', 2048, 1365, 'Jugadores de los Claymores con el árbitro en la cancha'),
+        photos: [
+            clubPhoto('8daf9e1d2ad95941ff4de8ad4e85b36528565514', 3024, 4032, 'Los Claymores disputan un scrum durante un partido'),
+            clubPhoto('69827d630bb075ae244265f6548b39eb4285683f', 1551, 1034, 'Un jugador de los Claymores se prepara para recibir el balón'),
+            clubPhoto('e167e4e7932d116b7c5d0cc3dd942bf9c331300f', 5712, 4284, 'Los Claymores celebran juntos bajo los postes de rugby'),
+        ],
+    },
 ]
+
+export const internationalClubPhoto = clubPhoto(
+    'ab9dbc92269a58157620c62eceaceb7bd83eb3e4', 1600, 1200,
+    'Central Florida Claymores players in blue jerseys gathered in a huddle on the pitch',
+)
