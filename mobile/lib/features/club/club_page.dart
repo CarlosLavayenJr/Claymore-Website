@@ -77,6 +77,14 @@ class ClubPage extends StatelessWidget {
                     '(see README). Release builds hide this section.',
               ),
             ],
+            if (services.members != null)
+              Panel(
+                child: ListTile(
+                  title: const Text('Club posts'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/club-posts'),
+                ),
+              ),
             ...notifications,
           ],
         );
@@ -188,6 +196,12 @@ class _SignedInClubState extends State<_SignedInClub> {
                     ),
                   ),
                 ),
+                if (widget.members != null)
+                  IconButton(
+                    tooltip: 'Club posts',
+                    icon: const Icon(Icons.campaign_outlined),
+                    onPressed: () => context.push('/club-posts'),
+                  ),
                 IconButton(
                   key: const Key('account-settings'),
                   tooltip: 'Account settings',

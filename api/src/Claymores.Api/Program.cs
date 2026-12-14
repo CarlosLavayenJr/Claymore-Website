@@ -237,6 +237,7 @@ if (googleEnabled && migrator is not null)
     MemberNameEndpoints.Map(app);
     MatchAvailabilityEndpoints.Map(app);
     PushEndpoints.Map(app);
+    ClubPosts.Map(app);
     AccountDeletion.Map(app);
 }
 if (duesEnabled)

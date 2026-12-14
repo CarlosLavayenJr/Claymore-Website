@@ -1,3 +1,5 @@
+import '../features/club/club_posts_page.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,6 +110,17 @@ GoRouter buildRouter() {
                 ],
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/club-posts',
+        builder: (_, _) => const ClubPostsPage(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, state) =>
+                ClubPostPage(id: state.pathParameters['id']!),
           ),
         ],
       ),
