@@ -161,13 +161,18 @@ class MemberRepository {
         as Map<String, dynamic>,
   );
 
-  /// `POST /v1/me/devices` (204): this device's push token, for match
-  /// reminders and lineup notices. [platform] is `ios` or `android`.
-  Future<void> registerDevice(String token, String platform) => _api.postJson(
-    '/v1/me/devices',
-    {'token': token, 'platform': platform},
-    auth: true,
-  );
+  /// Updates this device's personal alert preferences on the server.
+  Future<void> registerDevice(
+    String token,
+    String platform, {
+    required bool matchAlerts,
+    required bool duesAlerts,
+  }) => _api.postJson('/v1/me/devices', {
+    'token': token,
+    'platform': platform,
+    'matchAlerts': matchAlerts,
+    'duesAlerts': duesAlerts,
+  }, auth: true);
 
   /// `POST /v1/me/devices/remove` (204): stop pushing to this device.
   Future<void> removeDevice(String token) =>

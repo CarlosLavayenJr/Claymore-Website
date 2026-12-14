@@ -17,7 +17,7 @@ import {
     type AutomaticDuesValues,
     type RecordPaymentValues,
 } from '@/lib/claymores/admin-dues'
-import { formatCents, type ApiResult, type AssignAllResult, type Role } from '@/lib/claymores/api-client'
+import { formatCents, type ApiResult, type AssignAllResult, type ClubPostInput, type ClubPostPushStatus, type Role } from '@/lib/claymores/api-client'
 import { parseLineupForm, type LineupValues } from '@/lib/claymores/match-availability'
 import { memberApi } from '@/lib/claymores/member'
 import { isInvitableRole } from '@/lib/claymores/roles'
@@ -79,6 +79,77 @@ export async function removeInvitation(email: string) {
     const result = await (await admin()).deleteInvitation(email)
     if (result.ok) done('removed')
     failed(result, 'removed')
+}
+
+export type PushFormState = { tone: 'success' | 'error'; message: string } | null
+export type ClubPostFormState = {
+    outcome: PushFormState
+    id: string | null
+    draft?: Omit<ClubPostInput, 'id'>
+    retrySame?: boolean
+}
+
+const postOutcomes: Record<ClubPostPushStatus, string> = {
+    none: 'Post published.',
+    sent: 'Post published and push accepted for delivery.',
+    pending: 'Post published. Push delivery is unconfirmed.',
+    failed: 'Post published. Push delivery could not be confirmed.',
+}
+
+export async function publishClubPost(_previous: ClubPostFormState, formData: FormData): Promise<ClubPostFormState> {
+    const id = keepId(formData)
+    const title = String(formData.get('title') ?? '').trim()
+    const body = String(formData.get('body') ?? '').trim()
+    const selected = formData.get('alert')
+    const alert: ClubPostInput['alert'] = selected === 'matches' || selected === 'practice' ? selected : null
+    const draft = { title, body, alert }
+    if (!title || title.length > 100 || !body || body.length > 500 || !['', 'matches', 'practice'].includes(String(selected ?? ''))) {
+        return { id, draft, outcome: { tone: 'error', message: 'Enter a title and message within the character limits.' } }
+    }
+
+    const result = await (await admin()).publishClubPost({ id, ...draft })
+    if (!result.ok) {
+        if (result.status === 401) redirect('/sign-in?error=expired&callbackUrl=/account/admin%3Ftab%3Dposts')
+        const ambiguous = result.status === 0 || result.status >= 500
+        return {
+            id,
+            draft,
+            retrySame: ambiguous,
+            outcome: {
+                tone: 'error',
+                message: result.status === 403 ? 'Only the super admin can publish club posts.'
+                    : ambiguous ? 'Publication could not be confirmed. Retry this same post to check.'
+                    : result.error ?? 'Could not publish this post.',
+            },
+        }
+    }
+
+    revalidatePath('/club-posts')
+    return { id: randomUUID(), outcome: { tone: 'success', message: postOutcomes[result.data.pushStatus] } }
+}
+
+export async function remindOutstandingDues(): Promise<PushFormState> {
+    const result = await (await admin()).remindOutstandingDues()
+    if (!result.ok) {
+        if (result.status === 401) redirect('/sign-in?error=expired&callbackUrl=/account/admin%3Ftab%3Ddues')
+        return {
+            tone: 'error',
+            message: result.status === 403 ? 'Only club admins can send dues reminders.'
+                : result.status === 503 ? 'Push delivery is unavailable right now.'
+                : 'Could not confirm delivery of dues reminders.',
+        }
+    }
+
+    const { notified, alreadyReminded, noOptIn, failed: deliveryFailed } = result.data
+    return {
+        tone: 'success',
+        message: [
+            `${notified} notified`,
+            alreadyReminded > 0 && `${alreadyReminded} already attempted today`,
+            noOptIn > 0 && `${noOptIn} without an opted-in device`,
+            deliveryFailed > 0 && `${deliveryFailed} could not be notified`,
+        ].filter(Boolean).join(' · '),
+    }
 }
 
 // --- Dues ---

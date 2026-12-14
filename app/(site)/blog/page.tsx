@@ -33,6 +33,9 @@ export default async function BlogPage() {
                 <p className="text-xs uppercase tracking-widest text-[#fd80b5] font-semibold mb-2">Central Florida Claymores RFC</p>
                 <h1 className="text-5xl md:text-6xl font-claymore text-[#111111] mb-3">News</h1>
                 <div className="w-12 h-px bg-[#fd80b5] mx-auto" />
+                <Link href="/club-posts" className="mt-4 inline-block font-semibold text-[#b02a64] hover:underline">
+                    Club posts and match reminders
+                </Link>
             </div>
 
             {posts.length === 0 ? (

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ChevronDown } from 'lucide-react'
 import { cancelDuesCheckout, editDuesPaymentNote, undoDuesPayment } from './actions'
 import { DuesSummary } from './dues-summary'
+import { DuesReminderForm } from './push-forms'
 import { AdminSection } from '@/components/members/admin-section'
 import { AssignDuesForm, AutomaticDuesForm, RecordPaymentForm, RemoveDuesButton, type MemberOption } from './dues-forms'
 import { CardHeading, formatDate, inputClass, labelClass, MemberCard, Notice } from '@/components/members/member-ui'
@@ -270,6 +271,7 @@ export async function DuesSection({ api }: { api: ClaymoresApiClient }) {
                     ? 'No dues assigned yet'
                     : <>{paidCount} of {list.length} paid in full{waivedCount > 0 && <> · {waivedCount} waived</>} · <span className="font-semibold text-[#111111]">{formatCents(outstanding)}</span> outstanding</>}
             >
+                {list.some(dues => dues.balanceCents > (dues.pendingCheckoutCents ?? 0)) && <DuesReminderForm />}
                 {summary.length > 0
                     ? <DuesSummary groups={summary} />
                     : <p className="text-[#555555]">Once dues are assigned, this shows who has paid, per dues item.</p>}

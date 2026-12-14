@@ -13,6 +13,7 @@ import '../auth/auth_service.dart';
 import '../auth/sign_in_card.dart';
 import '../profile/full_name_form.dart';
 import 'alert_settings.dart';
+import 'notifications.dart';
 import 'club_admin_card.dart';
 import 'my_dues.dart';
 import 'upcoming_matches.dart';
@@ -43,12 +44,7 @@ class ClubPage extends StatelessWidget {
           if (AppConfig.notificationsEnabled) ...[
             const SizedBox(height: 20),
             const SectionHeading('NOTIFICATIONS'),
-            Panel(
-              child: AlertSettings(
-                notifications: services.notifications,
-                prefs: services.prefs,
-              ),
-            ),
+            Panel(child: AlertSettings(notifications: services.notifications)),
           ],
         ];
         final user = auth.user;
@@ -58,7 +54,6 @@ class ClubPage extends StatelessWidget {
             members: services.members,
             checkout: checkout,
             banner: banner,
-            footer: notifications,
           );
         }
         return PageList(
@@ -99,14 +94,12 @@ class _SignedInClub extends StatefulWidget {
     required this.members,
     required this.checkout,
     required this.banner,
-    required this.footer,
   });
 
   final AuthUser user;
   final MemberRepository? members;
   final CheckoutReturn? checkout;
   final Widget? banner;
-  final List<Widget> footer;
 
   @override
   State<_SignedInClub> createState() => _SignedInClubState();
@@ -117,6 +110,7 @@ class _SignedInClubState extends State<_SignedInClub> {
   final adminCard = GlobalKey<ClubAdminCardState>();
   late final AppLifecycleListener lifecycle;
   bool duesEnabled = false;
+  int alertSettingsVersion = 0;
 
   @override
   void initState() {
@@ -211,6 +205,16 @@ class _SignedInClubState extends State<_SignedInClub> {
               ],
             ),
           ),
+          if (AppConfig.notificationsEnabled &&
+              services.notifications.supported)
+            _NotificationNudge(
+              key: ValueKey(user.subject),
+              services: services,
+              subject: user.subject,
+              onChanged: () {
+                if (mounted) setState(() => alertSettingsVersion++);
+              },
+            ),
           if (services.showAvailability.value && widget.members != null) ...[
             const SizedBox(height: 24),
             UpcomingMatchesSection(members: widget.members!, plays: user.plays),
@@ -231,11 +235,115 @@ class _SignedInClubState extends State<_SignedInClub> {
             const SizedBox(height: 24),
             ClubAdminCard(key: adminCard, admin: services.admin),
           ],
-          ...widget.footer,
+          if (AppConfig.notificationsEnabled) ...[
+            const SizedBox(height: 20),
+            const SectionHeading('NOTIFICATIONS'),
+            Panel(
+              child: AlertSettings(
+                key: ValueKey((user.subject, alertSettingsVersion)),
+                notifications: services.notifications,
+                showDues: services.duesEnabled && widget.members != null,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+class _NotificationNudge extends StatefulWidget {
+  const _NotificationNudge({
+    super.key,
+    required this.services,
+    required this.subject,
+    required this.onChanged,
+  });
+
+  final AppServices services;
+  final String subject;
+  final VoidCallback onChanged;
+
+  @override
+  State<_NotificationNudge> createState() => _NotificationNudgeState();
+}
+
+class _NotificationNudgeState extends State<_NotificationNudge> {
+  String get dismissedKey => 'alerts.prompt.dismissed.${widget.subject}';
+  late final Future<bool> shouldShow = _shouldShow();
+  bool dismissed = false;
+
+  Future<bool> _shouldShow() async {
+    if (await widget.services.prefs.getBool(dismissedKey) ?? false) {
+      return false;
+    }
+    for (final alert in ClubAlert.values) {
+      if (await widget.services.notifications.alertEnabled(alert)) return false;
+    }
+    return true;
+  }
+
+  Future<void> _dismiss() async {
+    setState(() => dismissed = true);
+    await widget.services.prefs.setBool(dismissedKey, true);
+  }
+
+  Future<void> _openSettings() async {
+    await _dismiss();
+    if (!mounted) return;
+    final services = widget.services;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Club notifications'),
+        scrollable: true,
+        content: AlertSettings(
+          notifications: services.notifications,
+          showDues: services.duesEnabled && services.members != null,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+    widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: shouldShow,
+    builder: (context, snapshot) {
+      if (dismissed || snapshot.data != true) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Turn on club notifications',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const Text('Get game reminders and club updates on this device.'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: _openSettings,
+                    child: const Text('Choose alerts'),
+                  ),
+                  TextButton(onPressed: _dismiss, child: const Text('Not now')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _YourDues extends StatelessWidget {

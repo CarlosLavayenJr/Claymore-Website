@@ -407,6 +407,15 @@ void main() {
         ]),
         200,
       ),
+      ('POST', '/v1/admin/dues/reminders') => http.Response(
+        jsonEncode({
+          'notified': 1,
+          'alreadyReminded': 0,
+          'noOptIn': 0,
+          'failed': 0,
+        }),
+        200,
+      ),
       ('POST', '/v1/admin/dues/all-members') => http.Response(
         jsonEncode({'created': 1, 'skipped': 1, 'members': 2}),
         200,
@@ -435,6 +444,27 @@ void main() {
       tester,
       const AdminPage(initialTab: AdminTab.dues),
     );
+
+    await tester.tap(find.byTooltip('Remind unpaid members'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.where(
+        (request) => request.url.path == '/v1/admin/dues/reminders',
+      ),
+      isEmpty,
+    );
+    await tester.tap(find.text('Send reminders'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.where(
+        (request) => request.url.path == '/v1/admin/dues/reminders',
+      ),
+      hasLength(1),
+    );
+    expect(find.text('1 notified'), findsOneWidget);
+    // Let the confirmation snackbar clear before interacting with the dues list.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     // Assign to everyone: coaches aren't counted.
     await tester.tap(find.byKey(const Key('assign-dues')));

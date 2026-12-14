@@ -187,7 +187,7 @@ void main() {
         containsAllInOrder(['subscribe claymores_matches']),
       );
       expect(deviceCalls(), [
-        '/v1/me/devices {"token":"fcm-1","platform":"ios"}',
+        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
       ]);
       final register = requests.lastWhere(
         (r) => r.url.path == '/v1/me/devices',
@@ -209,7 +209,7 @@ void main() {
     await notifications.subscribe(ClubAlert.matches, true);
     expect(messaging.calls, contains('subscribe claymores_matches'));
     expect(deviceCalls(), [
-      '/v1/me/devices {"token":"fcm-1","platform":"ios"}',
+      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
     ]);
   });
 
@@ -221,7 +221,7 @@ void main() {
     await notifications.subscribe(ClubAlert.matches, true);
     expect(messaging.calls, contains('subscribe claymores_matches'));
     expect(deviceCalls(), [
-      '/v1/me/devices {"token":"fcm-1","platform":"ios"}',
+      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
     ]);
   });
 
@@ -255,14 +255,14 @@ void main() {
       await auth.signIn();
       await pumpEventQueue();
       expect(deviceCalls(), [
-        '/v1/me/devices {"token":"fcm-1","platform":"ios"}',
+        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
       ]);
 
       messaging.refreshes.add('fcm-2');
       await pumpEventQueue();
       expect(
         deviceCalls().last,
-        '/v1/me/devices {"token":"fcm-2","platform":"ios"}',
+        '/v1/me/devices {"token":"fcm-2","platform":"ios","matchAlerts":true,"duesAlerts":false}',
       );
 
       await auth.signOut();
@@ -281,6 +281,36 @@ void main() {
       messaging.refreshes.add('fcm-3');
       await pumpEventQueue();
       expect(deviceCalls(), hasLength(4));
+    },
+  );
+
+  test(
+    'dues alerts are personal, separate from match updates, and open Club',
+    () async {
+      final notifications = await attached();
+      await auth.signIn();
+      await pumpEventQueue();
+
+      await notifications.subscribe(ClubAlert.dues, true);
+      final registration =
+          jsonDecode(requests.last.body) as Map<String, dynamic>;
+      expect(registration['matchAlerts'], isFalse);
+      expect(registration['duesAlerts'], isTrue);
+      expect(
+        messaging.calls.where((call) => call.startsWith('subscribe ')),
+        isEmpty,
+      );
+      expect(await prefs.getBool('alerts.dues.me'), isTrue);
+
+      await notifications.subscribe(ClubAlert.matches, true);
+      await notifications.subscribe(ClubAlert.dues, false);
+      final remaining = jsonDecode(requests.last.body) as Map<String, dynamic>;
+      expect(remaining['matchAlerts'], isTrue);
+      expect(remaining['duesAlerts'], isFalse);
+
+      messaging.opened.add({'type': 'dues'});
+      await pumpEventQueue();
+      expect(opened, ['/club']);
     },
   );
 

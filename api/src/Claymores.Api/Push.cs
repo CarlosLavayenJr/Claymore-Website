@@ -121,21 +121,27 @@ internal sealed class FirebasePushSender(HttpClient http, string serviceAccountJ
     }
 }
 
-internal sealed record RegisterDevice(string? Token, string? Platform);
+internal sealed record RegisterDevice(string? Token, string? Platform, bool? MatchAlerts = null, bool? DuesAlerts = null);
 
 /// <summary>Device push tokens (push_devices), each linked to the member signed in on it.</summary>
 internal sealed class PushDevices(NpgsqlDataSource dataSource)
 {
-    public async Task RegisterAsync(string token, string platform, string subject, CancellationToken ct)
+    public async Task RegisterAsync(string token, string platform, string subject,
+        bool? matchAlerts, bool? duesAlerts, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand("""
-            INSERT INTO push_devices (token, member_subject, platform) VALUES (@token, @subject, @platform)
+            INSERT INTO push_devices (token, member_subject, platform, match_alerts, dues_alerts)
+            VALUES (@token, @subject, @platform, coalesce(@matches, true), coalesce(@dues, false))
             ON CONFLICT (token) DO UPDATE SET member_subject = EXCLUDED.member_subject,
-                platform = EXCLUDED.platform, updated_at = now()
+                platform = EXCLUDED.platform, updated_at = now(),
+                match_alerts = EXCLUDED.match_alerts,
+                dues_alerts = COALESCE(@dues, push_devices.member_subject = @subject AND push_devices.dues_alerts)
             """);
         command.Parameters.AddWithValue("token", token);
         command.Parameters.AddWithValue("subject", subject);
         command.Parameters.AddWithValue("platform", platform);
+        command.Parameters.AddWithValue("matches", NpgsqlTypes.NpgsqlDbType.Boolean, (object?)matchAlerts ?? DBNull.Value);
+        command.Parameters.AddWithValue("dues", NpgsqlTypes.NpgsqlDbType.Boolean, (object?)duesAlerts ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(ct);
     }
 
@@ -150,9 +156,11 @@ internal sealed class PushDevices(NpgsqlDataSource dataSource)
     }
 
     /// <summary>Tokens per member subject.</summary>
-    public async Task<ILookup<string, string>> TokensAsync(CancellationToken ct)
+    public async Task<ILookup<string, string>> TokensAsync(CancellationToken ct, bool dues = false)
     {
-        await using var command = dataSource.CreateCommand("SELECT member_subject, token FROM push_devices");
+        await using var command = dataSource.CreateCommand(dues
+            ? "SELECT member_subject, token FROM push_devices WHERE dues_alerts"
+            : "SELECT member_subject, token FROM push_devices WHERE match_alerts");
         await using var reader = await command.ExecuteReaderAsync(ct);
         var rows = new List<(string Subject, string Token)>();
         while (await reader.ReadAsync(ct)) rows.Add((reader.GetString(0), reader.GetString(1)));
@@ -393,7 +401,7 @@ internal static class PushEndpoints
                 var platform = request.Platform?.Trim().ToLowerInvariant();
                 if (string.IsNullOrEmpty(token) || token.Length > 4096 || platform is not ("ios" or "android"))
                     return Results.BadRequest(new { error = "Provide the device's push token and platform (ios or android)." });
-                await devices.RegisterAsync(token, platform, user.FindFirstValue("sub")!, ct);
+                await devices.RegisterAsync(token, platform, user.FindFirstValue("sub")!, request.MatchAlerts, request.DuesAlerts, ct);
                 return Results.NoContent();
             })
             .AddEndpointFilter(SameOriginGuard.Filter)
