@@ -28,7 +28,7 @@ async function verifyTurnstile(token: string | undefined, ip: string | null): Pr
 }
 
 export async function POST(req: Request) {
-    const { name, email, subject, message, company, turnstileToken } = await req.json()
+    const { name, email, phone, subject, message, company, turnstileToken } = await req.json()
 
     if (!name || !email || !message) {
         return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -38,6 +38,11 @@ export async function POST(req: Request) {
     // Return 200 to keep the bot quiet, but don't send the email.
     if (typeof company === 'string' && company.trim().length > 0) {
         return NextResponse.json({ success: true })
+    }
+
+    const phoneNumber = typeof phone === 'string' ? phone.trim() : ''
+    if (phoneNumber.length > 40 || /[\r\n]/.test(phoneNumber)) {
+        return NextResponse.json({ error: 'Invalid phone number' }, { status: 400 })
     }
 
     const ip =
@@ -55,7 +60,7 @@ export async function POST(req: Request) {
         to: 'claymoresrfc@gmail.com',
         replyTo: email,
         subject: subject || `New message from ${name}`,
-        text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        text: `Name: ${name}\nEmail: ${email}${phoneNumber ? `\nPhone: ${phoneNumber}` : ''}\n\n${message}`,
     })
 
     if (error) {
