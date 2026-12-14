@@ -46,6 +46,7 @@ const Footer = async () => {
                             {[
                                 { href: '/', label: 'Home' },
                                 { href: '/about', label: 'About' },
+                                { href: '/claymores', label: 'International Club' },
                                 { href: '/team', label: 'Team' },
                                 ...(features.coaches ? [{ href: '/coaches', label: 'Coaches' }] : []),
                                 { href: '/fixtures', label: 'Fixtures' },

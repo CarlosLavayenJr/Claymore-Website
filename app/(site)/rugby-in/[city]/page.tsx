@@ -23,9 +23,8 @@ export async function generateMetadata({
     const { city } = await params
     const c = getCity(city)
     if (!c) return {}
-    const s = await getPracticeSchedule()
-    const title = `Rugby in ${c.name}, FL — Central Florida Claymores RFC`
-    const description = `Looking for a rugby club near ${c.name}? The Central Florida Claymores RFC are the USA Rugby D3 club for the ${c.name} area — practice every ${s.weekday} in Orlando, ${c.driveMinutes} minutes ${c.direction} of ${c.name}.`
+    const title = `Rugby Near ${c.name}, FL | Central Florida Claymores RFC`
+    const description = `Play club rugby near ${c.name} with the Central Florida Claymores RFC. Find the current practice location and directions. New players are welcome.`
     return {
         title,
         description,
@@ -44,6 +43,13 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
     const c = getCity(city)
     if (!c) notFound()
     const schedule = await getPracticeSchedule()
+    const directions = new URL('https://www.google.com/maps/dir/')
+    directions.search = new URLSearchParams({
+        api: '1',
+        origin: c.mapOrigin,
+        destination: schedule.venueAddress,
+        travelmode: 'driving',
+    }).toString()
 
     return (
         <div className="container mx-auto px-4 py-12 max-w-3xl">
@@ -67,7 +73,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                     Central Florida Claymores RFC
                 </p>
                 <h1 className="text-4xl md:text-5xl font-claymore text-[#111111] mb-3">
-                    Rugby in {c.name}, Florida
+                    Play Rugby Near {c.name}, Florida
                 </h1>
                 <div className="w-12 h-px bg-[#fd80b5] mx-auto mb-4" />
                 <p className="text-lg text-[#555555] max-w-2xl mx-auto">{c.intro}</p>
@@ -75,17 +81,14 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
 
             <section className="prose prose-lg max-w-none text-[#333333] mb-10">
                 <h2 className="font-claymore text-3xl text-[#111111] mt-10 mb-4">
-                    The closest rugby club to {c.name}
+                    Practice with the Claymores
                 </h2>
                 <p>
-                    The Central Florida Claymores RFC are Orlando&apos;s USA Rugby Division 3 club, founded in 2018, and
-                    one of the most active rugby programs in the Florida Rugby Union. We draw players from across Central
-                    Florida — including {c.name} and the surrounding area — and welcome anyone who wants to learn the
-                    game, regardless of experience level.
+                    Based in Orlando, the Central Florida Claymores RFC compete in Division 3 of the Florida Rugby Union.
+                    Players from {c.name} and across Central Florida are welcome at training, whatever their experience level.
                 </p>
                 <p>
                     <strong>{schedule.seasonLabel}:</strong> practice runs every {schedule.weekday}, {schedule.time}, at {schedule.venueName} in {schedule.venueCity}.
-                    From {c.name}, the drive is roughly {c.driveMinutes} minutes {c.direction} — a manageable trip for a serious club rugby program.
                 </p>
                 <p className="text-sm italic">
                     <Link href="/fixtures" className="text-[#77c3ef] hover:underline">{schedule.seasonalNote}</Link>
@@ -117,9 +120,11 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                     Getting to practice from {c.name}
                 </h2>
                 <p>
-                    {schedule.venueName} is at <strong>{schedule.venueAddress}</strong>. From {c.name}, you&apos;ll
-                    head {c.direction} into Orlando — most players in the {c.name} area pass landmarks like{' '}
-                    {c.landmarks.slice(0, 2).join(' or ')} on the way. Free parking is available on site.
+                    {schedule.venueName} is at <strong>{schedule.venueAddress}</strong>.{' '}
+                    <a href={directions.href} className="underline underline-offset-4">
+                        Open driving directions from {c.name}
+                    </a>
+                    . You can change the starting point to your own address in Google Maps.
                 </p>
                 <p>
                     Show up to a {schedule.weekday} practice in athletic clothes and cleats if you have them. We&apos;ll handle the
@@ -128,10 +133,9 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             </section>
 
             <div className="mt-12 text-center bg-[#F9F9F9] rounded-xl p-8">
-                <h2 className="text-2xl font-claymore text-[#111111] mb-3">Play Rugby in {c.name}</h2>
+                <h2 className="text-2xl font-claymore text-[#111111] mb-3">Join the Claymores</h2>
                 <p className="text-[#555555] mb-6 max-w-xl mx-auto">
-                    The Claymores are the rugby club for {c.name}. Come to a {schedule.weekday} practice and see what Orlando rugby
-                    is all about.
+                    If you&apos;re coming from {c.name}, check the practice details and let us know you&apos;re coming.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
                     <Link
