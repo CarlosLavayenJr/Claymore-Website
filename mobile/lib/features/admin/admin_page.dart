@@ -52,7 +52,21 @@ class AdminPage extends StatelessWidget {
     final services = AppScope.of(context);
     final auth = services.auth;
     return Scaffold(
-      appBar: AppBar(title: const Text('CLUB ADMIN')),
+      appBar: AppBar(
+        title: const Text('CLUB ADMIN'),
+        actions: [
+          ListenableBuilder(
+            listenable: auth,
+            builder: (context, _) => auth.user?.isSuperAdmin == true
+                ? IconButton(
+                    tooltip: 'Manage club posts',
+                    onPressed: () => context.push('/club-posts'),
+                    icon: const Icon(Icons.campaign_outlined),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: ContentWidth(

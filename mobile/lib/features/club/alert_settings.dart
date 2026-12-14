@@ -19,7 +19,7 @@ class AlertSettings extends StatefulWidget {
 
 class _AlertSettingsState extends State<AlertSettings> {
   late Future<Set<ClubAlert>> alerts = loadAlerts();
-  bool saving = false;
+  ClubAlert? saving;
 
   Future<Set<ClubAlert>> loadAlerts() async => {
     for (final alert in ClubAlert.values)
@@ -31,26 +31,29 @@ class _AlertSettingsState extends State<AlertSettings> {
     bool enabled,
     Set<ClubAlert> current,
   ) async {
-    setState(() => saving = true);
+    if (saving != null) return;
+    setState(() {
+      saving = alert;
+      alerts = Future.value({
+        ...current.where((item) => item != alert),
+        if (enabled) alert,
+      });
+    });
     try {
       await widget.notifications.subscribe(alert, enabled);
       await widget.prefs.setBool(alert.prefKey, enabled);
-      if (mounted) {
-        setState(() {
-          alerts = Future.value({
-            ...current.where((item) => item != alert),
-            if (enabled) alert,
-          });
-        });
-      }
     } on StateError catch (error) {
-      if (mounted) showMessage(context, error.message);
+      if (mounted) {
+        setState(() => alerts = Future.value(current));
+        showMessage(context, error.message);
+      }
     } on Exception {
       if (mounted) {
+        setState(() => alerts = Future.value(current));
         showMessage(context, 'Could not update notifications. Try again.');
       }
     } finally {
-      if (mounted) setState(() => saving = false);
+      if (mounted) setState(() => saving = null);
     }
   }
 
@@ -75,10 +78,13 @@ class _AlertSettingsState extends State<AlertSettings> {
         for (final alert in ClubAlert.values)
           SwitchListTile(
             title: Text(alert.label),
+            subtitle: saving == alert ? const Text('Updating…') : null,
             contentPadding: EdgeInsets.zero,
             value: snapshot.data?.contains(alert) ?? false,
             onChanged:
-                widget.notifications.supported && !saving && snapshot.hasData
+                widget.notifications.supported &&
+                    saving == null &&
+                    snapshot.hasData
                 ? (enabled) => change(alert, enabled, snapshot.data!)
                 : null,
           ),

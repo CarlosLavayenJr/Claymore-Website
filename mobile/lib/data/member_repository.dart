@@ -1,6 +1,7 @@
 import 'api_client.dart';
 import 'models/account.dart';
 import 'models/availability.dart';
+import 'models/club_post.dart';
 
 export 'models/account.dart';
 export 'models/availability.dart';
@@ -11,6 +12,32 @@ class MemberRepository {
   MemberRepository(this._api);
 
   final ApiClient _api;
+
+  Future<List<ClubPost>> clubPosts() async =>
+      (await _api.getJson('/v1/club-posts') as List)
+          .cast<Map<String, dynamic>>()
+          .map(ClubPost.fromJson)
+          .toList(growable: false);
+
+  Future<ClubPost> clubPost(String id) async => ClubPost.fromJson(
+    await _api.getJson('/v1/club-posts/${Uri.encodeComponent(id)}')
+        as Map<String, dynamic>,
+  );
+
+  Future<String> publishClubPost({
+    required String id,
+    required String title,
+    required String body,
+    required String? alert,
+  }) async {
+    final result = await _api.postJson('/v1/club-posts', {
+      'id': id,
+      'title': title,
+      'body': body,
+      'alert': alert,
+    }, auth: true) as Map<String, dynamic>;
+    return result['pushStatus'] as String;
+  }
 
   Future<AuthUser> me() async => AuthUser.fromJson(
     await _api.getJson('/v1/me', auth: true) as Map<String, dynamic>,

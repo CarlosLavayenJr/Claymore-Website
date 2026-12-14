@@ -96,6 +96,10 @@ class ClubNotifications {
   /// `/match/{id}` for a notification about a match, `/event/{id}` for a
   /// club event.
   static String? locationFor(Map<String, dynamic> data) {
+    final post = data['postId'];
+    if (post is String && post.isNotEmpty) {
+      return '/club-posts/${Uri.encodeComponent(post)}';
+    }
     final event = data['eventId'];
     if (event is String && event.isNotEmpty) {
       return '/event/${Uri.encodeComponent(event)}';
