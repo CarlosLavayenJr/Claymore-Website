@@ -4,6 +4,9 @@ import Link from 'next/link'
 import TeamPhotoGrid from '@/components/team-photo-grid'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { client } from '@/sanity/lib/client'
+import { playerPhotosQuery, type SanityTeamPhoto } from '@/sanity/lib/queries'
+import styles from './donate.module.css'
 
 const photos = [
     {
@@ -26,6 +29,8 @@ const photos = [
     },
 ]
 
+export const revalidate = 3600
+
 export const metadata: Metadata = {
     title: 'Donate to the Central Florida Claymores',
     description: 'Support the Central Florida Claymores Rugby Football Club in Orlando with a donation via Zelle.',
@@ -33,9 +38,12 @@ export const metadata: Metadata = {
     openGraph: { url: '/donate', images: [{ url: photos[0].url, alt: photos[0].alt }] },
 }
 
-export default function DonatePage() {
+export default async function DonatePage() {
+    const socialPhotos = await client.fetch<SanityTeamPhoto[]>(playerPhotosQuery, { tag: 'night-outs' } as Record<string, string>)
+        .catch(() => [])
+
     return (
-        <div>
+        <div className={styles.page}>
             <section className="bg-black px-4 py-16 text-center text-white sm:py-20" aria-labelledby="donate-heading">
                 <div className="mx-auto max-w-3xl">
                     <h1 id="donate-heading" className="mb-6 font-claymore text-4xl md:text-5xl">
@@ -64,6 +72,11 @@ export default function DonatePage() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <p className="leading-relaxed text-muted-foreground">
+                                Any donation helps. Your contribution helps cover field rentals, referee fees, post-match
+                                socials, and the everyday costs of running the club. It keeps the Claymores playing and
+                                gives players, supporters, and visiting teams a place to get together after the final whistle.
+                            </p>
+                            <p className="leading-relaxed text-muted-foreground">
                                 Scan the QR code with Zelle in your banking app. Confirm the recipient is
                                 <strong className="font-semibold text-foreground"> Central Florida Claymores Rugby</strong> before sending.
                             </p>
@@ -78,6 +91,18 @@ export default function DonatePage() {
                 </Card>
             </section>
 
+            {socialPhotos.length > 0 && (
+                <section aria-labelledby="club-socials">
+                    <h2 id="club-socials" className="mb-6 px-4 text-center font-claymore text-3xl">
+                        Club socials
+                    </h2>
+                    <TeamPhotoGrid
+                        photos={socialPhotos.map(photo => ({ ...photo, alt: 'Central Florida Claymores club social' }))}
+                        count={socialPhotos.length}
+                        shuffle={false}
+                    />
+                </section>
+            )}
         </div>
     )
 }
