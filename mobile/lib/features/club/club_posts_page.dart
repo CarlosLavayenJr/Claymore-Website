@@ -49,6 +49,9 @@ class _ClubPostsPageState extends State<ClubPostsPage> {
                     'sent' => 'Post published and push accepted for delivery.',
                     'pending' =>
                       'Post published. Push delivery is unconfirmed.',
+                    'partial' =>
+                      'Post published. Push accepted for some opted-in devices.',
+                    'no_recipients' => 'Post published. No opted-in devices matched the audience.',
                     _ =>
                       'Post published. Push delivery could not be confirmed.',
                   });
@@ -186,11 +189,22 @@ class _PublishPostDialog extends StatefulWidget {
   State<_PublishPostDialog> createState() => _PublishPostDialogState();
 }
 
+enum _PostAudience {
+  players('Players', 'players'),
+  coaches('Coaches', 'coaches'),
+  playersAndCoaches('Players and coaches', 'players_and_coaches'),
+  all('All subscribers', 'all');
+
+  const _PostAudience(this.label, this.code);
+  final String label, code;
+}
+
 class _PublishPostDialogState extends State<_PublishPostDialog> {
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _body = TextEditingController();
   ClubAlert? _alert;
+  _PostAudience _audience = _PostAudience.players;
   String? _id;
   bool _sending = false;
   bool _attempted = false;
@@ -223,6 +237,7 @@ class _PublishPostDialogState extends State<_PublishPostDialog> {
         title: _title.text.trim(),
         body: _body.text.trim(),
         alert: _alert?.name,
+        audience: _audience.code,
       );
       if (mounted) Navigator.pop(context, status);
     } on Exception {
@@ -276,7 +291,7 @@ class _PublishPostDialogState extends State<_PublishPostDialog> {
             DropdownButtonFormField<String>(
               initialValue: 'none',
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Push audience'),
+              decoration: const InputDecoration(labelText: 'Notification type'),
               items: [
                 const DropdownMenuItem(value: 'none', child: Text('Post only')),
                 for (final alert in ClubAlert.values.where(
@@ -292,6 +307,24 @@ class _PublishPostDialogState extends State<_PublishPostDialog> {
                           .firstOrNull;
                     }),
             ),
+            if (_alert != null)
+              DropdownButtonFormField<_PostAudience>(
+                initialValue: _audience,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Send push to'),
+                items: [
+                  for (final audience in _PostAudience.values)
+                    DropdownMenuItem(
+                      value: audience,
+                      child: Text(audience.label),
+                    ),
+                ],
+                onChanged: _attempted
+                    ? null
+                    : (value) {
+                        if (value != null) setState(() => _audience = value);
+                      },
+              ),
             if (_error case final error?)
               Padding(
                 padding: const EdgeInsets.only(top: 12),

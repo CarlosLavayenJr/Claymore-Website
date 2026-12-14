@@ -160,7 +160,8 @@ class ClubNotifications {
     final subject = auth.user?.subject;
     final matches = await alertEnabled(ClubAlert.matches);
     final dues = await alertEnabled(ClubAlert.dues);
-    if (!matches && !dues) return;
+    final practice = await alertEnabled(ClubAlert.practice);
+    if (!matches && !dues && !practice) return;
     if (!await messaging.apnsReady()) return;
     final value = token ?? await messaging.token();
     if (value == null || value.isEmpty) {
@@ -177,6 +178,7 @@ class ClubNotifications {
       _platformName,
       matchAlerts: matches,
       duesAlerts: dues,
+      practiceAlerts: practice,
     );
     _registered = value;
   }
@@ -197,7 +199,8 @@ class ClubNotifications {
   Future<void> _beforeSignOut() async {
     if (_registered == null &&
         !await alertEnabled(ClubAlert.matches) &&
-        !await alertEnabled(ClubAlert.dues)) {
+        !await alertEnabled(ClubAlert.dues) &&
+        !await alertEnabled(ClubAlert.practice)) {
       return;
     }
     await _updateDevice(_unregister);
@@ -246,18 +249,18 @@ class ClubNotifications {
       );
     }
     await _prefs?.setBool(key, enabled);
-    if (alert == ClubAlert.practice) return;
 
     Future<void> sync() async {
       if (await alertEnabled(ClubAlert.matches) ||
-          await alertEnabled(ClubAlert.dues)) {
+          await alertEnabled(ClubAlert.dues) ||
+          await alertEnabled(ClubAlert.practice)) {
         await _register();
       } else {
         await _unregister();
       }
     }
 
-    if (alert == ClubAlert.matches) {
+    if (topic != null) {
       await _quietly(() => _updateDevice(sync));
     } else {
       try {

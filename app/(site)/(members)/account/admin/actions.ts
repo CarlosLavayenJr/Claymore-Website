@@ -94,6 +94,8 @@ const postOutcomes: Record<ClubPostPushStatus, string> = {
     sent: 'Post published and push accepted for delivery.',
     pending: 'Post published. Push delivery is unconfirmed.',
     failed: 'Post published. Push delivery could not be confirmed.',
+    partial: 'Post published. Push accepted for some opted-in devices.',
+    no_recipients: 'Post published. No opted-in devices matched the audience.',
 }
 
 export async function publishClubPost(_previous: ClubPostFormState, formData: FormData): Promise<ClubPostFormState> {
@@ -102,7 +104,13 @@ export async function publishClubPost(_previous: ClubPostFormState, formData: Fo
     const body = String(formData.get('body') ?? '').trim()
     const selected = formData.get('alert')
     const alert: ClubPostInput['alert'] = selected === 'matches' || selected === 'practice' ? selected : null
-    const draft = { title, body, alert }
+    const selectedAudience = formData.get('audience') ?? 'players'
+    if (selectedAudience !== 'players' && selectedAudience !== 'coaches' &&
+        selectedAudience !== 'players_and_coaches' && selectedAudience !== 'all') {
+        return { id, draft: { title, body, alert, audience: 'players' },
+            outcome: { tone: 'error', message: 'Choose a valid push audience.' } }
+    }
+    const draft: Omit<ClubPostInput, 'id'> = { title, body, alert, audience: selectedAudience }
     if (!title || title.length > 100 || !body || body.length > 500 || !['', 'matches', 'practice'].includes(String(selected ?? ''))) {
         return { id, draft, outcome: { tone: 'error', message: 'Enter a title and message within the character limits.' } }
     }

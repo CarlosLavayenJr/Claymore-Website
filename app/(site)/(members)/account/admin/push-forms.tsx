@@ -23,7 +23,7 @@ export function ClubPostForm({ initialId }: { initialId: string }) {
                     defaultValue={state.draft?.body ?? ''} className={`${inputClass} mt-1`} />
             </div>
             <div>
-                <label htmlFor="club-post-alert" className={labelClass}>Push audience</label>
+                <label htmlFor="club-post-alert" className={labelClass}>Notification type</label>
                 <select id="club-post-alert" name="alert" disabled={locked} defaultValue={state.draft?.alert ?? ''}
                     className={`${inputClass} mt-1`}>
                     <option value="">Post only</option>
@@ -31,6 +31,20 @@ export function ClubPostForm({ initialId }: { initialId: string }) {
                     <option value="practice">Club events &amp; practice</option>
                 </select>
                 {locked && <input type="hidden" name="alert" value={state.draft?.alert ?? ''} />}
+            </div>
+            <div>
+                <label htmlFor="club-post-audience" className={labelClass}>Send push to</label>
+                <select id="club-post-audience" name="audience" disabled={locked} defaultValue={state.draft?.audience ?? 'players'}
+                    aria-describedby="club-post-audience-help" className={`${inputClass} mt-1`}>
+                    <option value="players">Players</option>
+                    <option value="coaches">Coaches</option>
+                    <option value="players_and_coaches">Players and coaches</option>
+                    <option value="all">All subscribers</option>
+                </select>
+                <p className="mt-1 text-sm text-[#555555]" id="club-post-audience-help">
+                    The audience applies to the push. Club posts are public.
+                </p>
+                {locked && <input type="hidden" name="audience" value={state.draft?.audience ?? 'players'} />}
             </div>
             <button type="submit" className={ctaClass} disabled={pending}>
                 {pending ? 'Publishing…' : locked ? 'Retry same post' : 'Publish club post'}
