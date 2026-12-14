@@ -1,3 +1,4 @@
+import type { Element } from 'domhandler'
 import * as cheerio from 'cheerio'
 import { createClient } from '@sanity/client'
 
@@ -45,6 +46,19 @@ function toInt(text: string | undefined): number {
     return Number.isFinite(n) ? n : 0
 }
 
+function tableRows($: cheerio.CheerioAPI, table: Element) {
+    return $(table).find('tr').filter((_i, row) => $(row).closest('table').is(table))
+}
+
+function tableHeader($: cheerio.CheerioAPI, table: Element): string {
+    return tableRows($, table).first().children('th, td').map((_i, cell) => {
+        const label = $(cell).clone()
+        label.find('table').remove()
+        label.find('br').replaceWith(' ')
+        return label.text()
+    }).get().join(' ').toLowerCase().replace(/\s+/g, ' ')
+}
+
 function parseStandings(html: string): ScrapedRow[] {
     const $ = cheerio.load(html)
     const rows: ScrapedRow[] = []
@@ -52,7 +66,7 @@ function parseStandings(html: string): ScrapedRow[] {
     // Find the standings table: the one whose header row mentions our expected columns.
     const tables = $('table').toArray()
     const standingsTable = tables.find((table) => {
-        const headerText = $(table).find('tr').first().text().toLowerCase()
+        const headerText = tableHeader($, table)
         return (
             headerText.includes('pos') &&
             headerText.includes('pool') &&
@@ -64,7 +78,7 @@ function parseStandings(html: string): ScrapedRow[] {
 
     if (!standingsTable) return rows
 
-    $(standingsTable).find('tr').each((_i, tr) => {
+    tableRows($, standingsTable).each((_i, tr) => {
         const cells = $(tr).children('td')
         if (cells.length < 19) return
 
@@ -119,7 +133,7 @@ function parseScheduleMatches(html: string): ScheduleMatch[] {
     // Find the schedule table by header signature.
     const tables = $('table').toArray()
     const scheduleTable = tables.find((table) => {
-        const headerText = $(table).find('tr').first().text().toLowerCase()
+        const headerText = tableHeader($, table)
         return (
             headerText.includes('date') &&
             headerText.includes('home') &&
@@ -132,10 +146,10 @@ function parseScheduleMatches(html: string): ScheduleMatch[] {
 
     if (!scheduleTable) return out
 
-    const trs = $(scheduleTable).find('tr').toArray()
+    const trs = tableRows($, scheduleTable).toArray()
     for (let i = 0; i < trs.length; i++) {
         const tr = trs[i]
-        const cells = $(tr).find('td')
+        const cells = $(tr).children('td')
         // Match row has 14 cells: Date | Home | (Score) | Tries | P | BP | TP | <spacer> | Away | (Score) | Tries | P | BP | TP
         if (cells.length < 14) continue
 
@@ -152,7 +166,7 @@ function parseScheduleMatches(html: string): ScheduleMatch[] {
         // render as 2 cells in cheerio (the leading spacer + the note body).
         let note = ''
         if (i + 1 < trs.length) {
-            const nextCells = $(trs[i + 1]).find('td')
+            const nextCells = $(trs[i + 1]).children('td')
             if (nextCells.length <= 2) {
                 const nextText = nextCells.text().trim()
                 if (/note:?/i.test(nextText)) {
@@ -399,7 +413,7 @@ export async function GET(request: Request) {
 
     // Auth: cron uses Bearer CRON_SECRET. Manual backfill calls must include the same.
     const authHeader = request.headers.get('authorization')
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -445,28 +459,31 @@ export async function GET(request: Request) {
         divisionName = doc.divisionName ?? null
     }
 
-    const url = `https://rugbyfl.com/Season/Championships/Championship_Print.asp?Championship_ID=${championshipId}`
+    const url = new URL('https://rugbyfl.com/Season/Championships/Championship_Print.asp')
+    url.searchParams.set('Championship_ID', championshipId)
     console.log(`[scrape-standings] Fetching ${url}`)
 
-    let res: Response
+    const stamp = (status: string) => overrideCid && overrideSeason
+        ? Promise.resolve()
+        : stampStatus(sanity, status)
+    const sourceFailure = async (detail: string) => {
+        console.error('[scrape-standings] Upstream failed', { championshipId, seasonLabel, detail })
+        await stamp(`RugbyFL: ${detail}`)
+        return Response.json({ error: 'RugbyFL source unavailable', championshipId, seasonLabel, detail }, { status: 502 })
+    }
+
+    let html: string
     try {
-        res = await fetch(url, {
+        const res = await fetch(url, {
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ClaymoresScraper/1.0)' },
-            next: { revalidate: 0 },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(12_000),
         })
+        if (!res.ok) return sourceFailure(`HTTP ${res.status}`)
+        html = new TextDecoder('windows-1252').decode(await res.arrayBuffer())
     } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
-        await stampStatus(sanity, `fetch error: ${message}`)
-        return Response.json({ error: 'fetch failed', detail: message }, { status: 502 })
+        return sourceFailure(err instanceof Error ? err.message : String(err))
     }
-
-    if (!res.ok) {
-        const message = `HTTP ${res.status}`
-        await stampStatus(sanity, message)
-        return Response.json({ error: 'fetch failed', detail: message }, { status: 502 })
-    }
-
-    const html = await res.text()
     // We always parse the schedule (cheap) — used as a fallback for standings
     // and as the source for playoff bracket extraction either way.
     const scheduleMatches = parseScheduleMatches(html)
@@ -483,7 +500,7 @@ export async function GET(request: Request) {
     }
 
     if (parsedRows.length === 0) {
-        await stampStatus(sanity, 'parsed 0 rows — page structure may have changed')
+        await stamp('parsed 0 rows — page structure may have changed')
         return Response.json({ error: 'parsed 0 rows' }, { status: 502 })
     }
 
@@ -511,13 +528,12 @@ export async function GET(request: Request) {
                 ...p,
             })),
         })
-        await stampStatus(
-            sanity,
+        await stamp(
             source === 'computed-from-schedule' ? 'success (computed from schedule)' : 'success',
         )
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err)
-        await stampStatus(sanity, `sanity write error: ${message}`)
+        await stamp(`sanity write error: ${message}`)
         return Response.json({ error: 'sanity write failed', detail: message }, { status: 500 })
     }
 
@@ -545,7 +561,7 @@ export async function GET(request: Request) {
         rowCount: rankedRows.length,
         playoffCount: playoffs.length,
         source,
-        url,
+        url: url.toString(),
     })
 }
 
