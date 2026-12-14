@@ -459,15 +459,20 @@ export async function GET(request: Request) {
         divisionName = doc.divisionName ?? null
     }
 
+    // Keep the existing 2026–27 D3 document ID while sourcing the mixed table.
+    const sourceChampionshipId = championshipId === '203' && seasonLabel === '2026-2027'
+        ? '202'
+        : championshipId
+    const d3Only = sourceChampionshipId === '202'
     const url = new URL('https://rugbyfl.com/Season/Championships/Championship_Print.asp')
-    url.searchParams.set('Championship_ID', championshipId)
+    url.searchParams.set('Championship_ID', sourceChampionshipId)
     console.log(`[scrape-standings] Fetching ${url}`)
 
     const stamp = (status: string) => overrideCid && overrideSeason
         ? Promise.resolve()
         : stampStatus(sanity, status)
     const sourceFailure = async (detail: string) => {
-        console.error('[scrape-standings] Upstream failed', { championshipId, seasonLabel, detail })
+        console.error('[scrape-standings] Upstream failed', { championshipId, sourceChampionshipId, seasonLabel, detail })
         await stamp(`RugbyFL: ${detail}`)
         return Response.json({ error: 'RugbyFL source unavailable', championshipId, seasonLabel, detail }, { status: 502 })
     }
@@ -494,9 +499,13 @@ export async function GET(request: Request) {
     // table (common for older seasons — page shows "Standings are not available
     // at this time."). We compute from the per-match TP/BP columns in the
     // schedule on the same page, which gives an equivalent table.
-    if (parsedRows.length === 0 && scheduleMatches.length > 0) {
+    if (!d3Only && parsedRows.length === 0 && scheduleMatches.length > 0) {
         parsedRows = computeStandingsFromSchedule(scheduleMatches)
         source = 'computed-from-schedule'
+    }
+
+    if (d3Only) {
+        parsedRows = parsedRows.filter(row => /\(D3\)$/i.test(row.teamName))
     }
 
     if (parsedRows.length === 0) {
@@ -557,6 +566,7 @@ export async function GET(request: Request) {
     return Response.json({
         success: true,
         championshipId,
+        sourceChampionshipId,
         seasonLabel,
         rowCount: rankedRows.length,
         playoffCount: playoffs.length,

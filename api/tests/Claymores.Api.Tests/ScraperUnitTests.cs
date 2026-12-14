@@ -290,6 +290,25 @@ public sealed class RugbyFlParserTests
         Assert.Equal(12, parsed.Rows.Single(r => r.Row.TeamName.StartsWith("Orlando Griffins", StringComparison.Ordinal)).Position);
     }
 
+    [Fact]
+    public void Mixed_championship_keeps_d3_rows_in_the_unique_pool()
+    {
+        static string Row(string team, int points) =>
+            "<tr><td>0</td><td>Unique</td><td><a href='/Clubs/Team.asp'>" + team +
+            "</a></td>" + string.Concat(Enumerable.Repeat("<td>0</td>", 15)) + $"<td>{points}</td></tr>";
+
+        var html = "<table><tr><td>Pos</td><td>Pool</td><td>Team</td><td>Played</td>" +
+            "<td>Total<br>Points</td></tr>" + Row("Opponent (D2)", 20) + Row("Claymores (D3)", 8) +
+            Row("Other club (D3)", 12) + "</table>";
+
+        var mixed = RugbyFlParser.ParseChampionship(html, d3Only: true);
+
+        Assert.NotNull(mixed);
+        Assert.Equal(["Other club (D3)", "Claymores (D3)"], mixed.Rows.Select(r => r.Row.TeamName));
+        Assert.Equal([1, 2], mixed.Rows.Select(r => r.Position));
+        Assert.Equal([12, 8], mixed.Rows.Select(r => r.Row.TotalPoints));
+    }
+
     [Theory]
     [InlineData("Unique")]
     [InlineData(" unique ")]
