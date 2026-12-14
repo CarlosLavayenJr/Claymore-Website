@@ -2,21 +2,24 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { Maximize2 } from 'lucide-react'
 import Lightbox from '@/components/Lightbox'
 import type { SanityTeamPhoto } from '@/sanity/lib/queries'
 
 interface Props {
-    photos: SanityTeamPhoto[]
+    photos: (SanityTeamPhoto & { alt?: string })[]
     count?: number
+    shuffle?: boolean
 }
 
-export default function TeamPhotoGrid({ photos, count = 4 }: Props) {
-    const [displayed, setDisplayed] = useState<SanityTeamPhoto[]>([])
+export default function TeamPhotoGrid({ photos, count = 4, shuffle = true }: Props) {
+    const [shuffled, setShuffled] = useState<Props['photos']>([])
 
     useEffect(() => {
-        const shuffled = [...photos].sort(() => Math.random() - 0.5)
-        setDisplayed(shuffled.slice(0, count))
-    }, [photos, count])
+        if (shuffle) setShuffled([...photos].sort(() => Math.random() - 0.5).slice(0, count))
+    }, [photos, count, shuffle])
+
+    const displayed = shuffle ? shuffled : photos.slice(0, count)
 
     const [activeIndex, setActiveIndex] = useState(-1)
 
@@ -41,23 +44,30 @@ export default function TeamPhotoGrid({ photos, count = 4 }: Props) {
                 {displayed.map((photo, i) => (
                     <button
                         key={photo._id}
+                        type="button"
+                        aria-label={`Open photo ${i + 1}: ${photo.alt ?? 'Central Florida Claymores RFC'}`}
+                        aria-haspopup="dialog"
                         onClick={() => setActiveIndex(i)}
-                        className="relative h-48 md:h-56 overflow-hidden group focus:outline-none"
+                        className="relative h-48 cursor-zoom-in overflow-hidden group focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#77c3ef] md:h-56"
                     >
                         <Image
                             src={photo.url}
-                            alt="Central Florida Claymores RFC"
+                            alt={photo.alt ?? 'Central Florida Claymores RFC'}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
-                            sizes="(max-width: 768px) 50vw, 25vw"
+                            sizes={n === 3 ? '33vw' : '(max-width: 768px) 50vw, 25vw'}
                         />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+                        <div aria-hidden="true" className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+                        <span aria-hidden="true" className="absolute bottom-2 right-2 rounded-md bg-black/70 p-2 text-white sm:bottom-3 sm:right-3">
+                            <Maximize2 size={16} />
+                        </span>
                     </button>
                 ))}
             </div>
 
             <Lightbox
                 images={urls}
+                altTexts={displayed.map(photo => photo.alt ?? 'Central Florida Claymores RFC')}
                 index={activeIndex}
                 onClose={() => setActiveIndex(-1)}
             />
