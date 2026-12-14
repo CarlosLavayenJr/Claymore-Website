@@ -1,4 +1,4 @@
-// Next 16 proxy (formerly middleware). Protects /account* and keeps the
+// Next 16 proxy (formerly middleware). Protects /account* and /club-posts and keeps the
 // member's API session fresh: when the access token is about to expire it
 // rotates the refresh token once (single-flight per token), writes the new
 // encrypted session cookie on the response, and rewrites the request cookie
@@ -18,7 +18,7 @@ import {
 } from '@/lib/claymores/session-cookie'
 
 export const config = {
-    matcher: ['/account', '/account/:path*'],
+    matcher: ['/account', '/account/:path*', '/club-posts'],
 }
 
 function hintOptions(secure: boolean) {
@@ -49,6 +49,7 @@ export async function proxy(request: NextRequest) {
     const secure = found.secure
     if (!needsRefresh(token.api)) {
         const response = NextResponse.next()
+        if (request.nextUrl.pathname === '/club-posts') response.headers.set('Cache-Control', 'private, no-store')
         if (!request.cookies.has(SIGNED_IN_HINT_COOKIE)) {
             response.cookies.set(SIGNED_IN_HINT_COOKIE, '1', hintOptions(secure))
         }

@@ -9,31 +9,42 @@ internal static class ClubPosts
     public static void Map(WebApplication app)
     {
         var posts = app.MapGroup("/v1/club-posts").WithTags("Club posts");
-        posts.MapGet("/", async (NpgsqlDataSource db, CancellationToken ct) =>
+        posts.MapGet("/", (NpgsqlDataSource db, HttpContext context, CancellationToken ct) =>
+                ReadFeedAsync(db, context, ct))
+            .RequireAuthorization(GoogleSignIn.RolePolicy);
+        posts.MapGet("/players", (NpgsqlDataSource db, HttpContext context, CancellationToken ct) =>
+                ClubRoles.Plays(ClubRoles.Of(context.User))
+                    ? ReadFeedAsync(db, context, ct)
+                    : Task.FromResult(Results.Forbid()))
+            .RequireAuthorization(GoogleSignIn.RolePolicy);
+        posts.MapGet("/{id:guid}", async (Guid id, NpgsqlDataSource db, HttpContext context, CancellationToken ct) =>
         {
-            await using var command = db.CreateCommand("""
-                SELECT id, title, body, published_at FROM club_posts
-                ORDER BY published_at DESC, id DESC LIMIT 50
-                """);
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            var result = new List<Post>();
-            while (await reader.ReadAsync(ct)) result.Add(Read(reader));
-            return Results.Ok(result);
-        });
-        posts.MapGet("/{id:guid}", async (Guid id, NpgsqlDataSource db, CancellationToken ct) =>
-        {
+            context.Response.Headers.CacheControl = "private, no-store";
             await using var command = db.CreateCommand(
                 "SELECT id, title, body, published_at FROM club_posts WHERE id = @id");
             command.Parameters.AddWithValue("id", id);
             await using var reader = await command.ExecuteReaderAsync(ct);
             return await reader.ReadAsync(ct) ? Results.Ok(Read(reader)) : Results.NotFound();
-        });
+        }).RequireAuthorization(GoogleSignIn.RolePolicy);
         // The targeted path prevents a new client from broadcasting through a server
         // that predates audience targeting and would ignore the audience field.
         foreach (var path in new[] { "/", "/targeted" })
             posts.MapPost(path, PublishAsync)
                 .RequireAuthorization(GoogleSignIn.AdminPolicy)
                 .AddEndpointFilter(SameOriginGuard.Filter);
+    }
+
+    private static async Task<IResult> ReadFeedAsync(NpgsqlDataSource db, HttpContext context, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "private, no-store";
+        await using var command = db.CreateCommand("""
+            SELECT id, title, body, published_at FROM club_posts
+            ORDER BY published_at DESC, id DESC LIMIT 50
+            """);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var result = new List<Post>();
+        while (await reader.ReadAsync(ct)) result.Add(Read(reader));
+        return Results.Ok(result);
     }
 
     private static Post Read(NpgsqlDataReader reader) =>
@@ -102,7 +113,13 @@ internal static class ClubPosts
             {
                 if (audience == "all")
                 {
-                    var outcome = await push.SendAsync(message with { Topic = topic }, deadline.Token);
+                    // Topic subscribers may be signed out. The post itself requires membership.
+                    var outcome = await push.SendAsync(message with
+                    {
+                        Topic = topic,
+                        Title = "New Claymores club post",
+                        Body = "Sign in to read the latest update.",
+                    }, deadline.Token);
                     status = outcome == PushOutcome.Sent ? "sent" : "failed";
                 }
                 else

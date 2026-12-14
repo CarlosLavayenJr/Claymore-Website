@@ -14,13 +14,13 @@ class MemberRepository {
   final ApiClient _api;
 
   Future<List<ClubPost>> clubPosts() async =>
-      (await _api.getJson('/v1/club-posts') as List)
+      (await _api.getJson('/v1/club-posts', auth: true) as List)
           .cast<Map<String, dynamic>>()
           .map(ClubPost.fromJson)
           .toList(growable: false);
 
   Future<ClubPost> clubPost(String id) async => ClubPost.fromJson(
-    await _api.getJson('/v1/club-posts/${Uri.encodeComponent(id)}')
+    await _api.getJson('/v1/club-posts/${Uri.encodeComponent(id)}', auth: true)
         as Map<String, dynamic>,
   );
 

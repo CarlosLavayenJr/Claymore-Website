@@ -68,6 +68,21 @@ public sealed class ClubPostAudienceTests(PostgresDatabase database) : IClassFix
         using var first = await Post(endpoint, owner, byDefault);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal("player-device", Assert.Single(sender.Messages).Token);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/v1/club-posts", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/v1/club-posts/players", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"/v1/club-posts/{id}", ct)).StatusCode);
+        using var coachWeb = new HttpRequestMessage(HttpMethod.Get, "/v1/club-posts/players");
+        coachWeb.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coach);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(coachWeb, ct)).StatusCode);
+        using var coachApp = new HttpRequestMessage(HttpMethod.Get, $"/v1/club-posts/{id}");
+        coachApp.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coach);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(coachApp, ct)).StatusCode);
+        using var playerWeb = new HttpRequestMessage(HttpMethod.Get, "/v1/club-posts/players");
+        playerWeb.Headers.Authorization = new AuthenticationHeaderValue("Bearer", player);
+        using var feed = await client.SendAsync(playerWeb, ct);
+        Assert.Equal(HttpStatusCode.OK, feed.StatusCode);
+        Assert.True(feed.Headers.CacheControl?.NoStore);
+        Assert.Contains("Matchday", await feed.Content.ReadAsStringAsync(ct));
         using var repeat = await Post(endpoint, owner, byDefault);
         Assert.Equal(HttpStatusCode.OK, repeat.StatusCode);
         Assert.Single(sender.Messages);
@@ -89,6 +104,12 @@ public sealed class ClubPostAudienceTests(PostgresDatabase database) : IClassFix
             Assert.Equal(HttpStatusCode.OK, result.StatusCode);
             Assert.Equal(expectedDevices, sender.Messages.Select(m => m.Token).OfType<string>().Order().ToArray());
             Assert.Equal(expectedTopic, sender.Messages.Select(m => m.Topic).OfType<string>().SingleOrDefault());
+            if (expectedTopic is not null)
+            {
+                var broadcast = Assert.Single(sender.Messages);
+                Assert.Equal("New Claymores club post", broadcast.Title);
+                Assert.DoesNotContain("Details in the post.", broadcast.Body);
+            }
         }
     }
 

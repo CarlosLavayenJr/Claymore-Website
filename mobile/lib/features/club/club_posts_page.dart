@@ -7,7 +7,51 @@ import '../../app/services.dart';
 import '../../data/member_repository.dart';
 import '../../data/models/club_post.dart';
 import '../../shared/widgets.dart';
+import '../auth/auth_service.dart';
 import 'notifications.dart';
+
+class ClubPostsAccess extends StatelessWidget {
+  const ClubPostsAccess({super.key, this.postId});
+
+  final String? postId;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = AppScope.of(context).auth;
+    return ListenableBuilder(
+      listenable: auth,
+      builder: (context, _) {
+        final user = auth.user;
+        if (auth.status == AuthStatus.signedIn && user != null) {
+          final key = ValueKey((user.subject, postId));
+          return postId == null
+              ? ClubPostsPage(key: key)
+              : ClubPostPage(key: key, id: postId!);
+        }
+        return Scaffold(
+          appBar: AppBar(title: const Text('Club posts')),
+          body: SafeArea(
+            child: ContentWidth(
+              child: auth.status == AuthStatus.restoring
+                  ? const Center(child: CircularProgressIndicator())
+                  : PageList(
+                      children: [
+                        StatusPanel(
+                          message: 'Sign in to read club posts.',
+                          action: FilledButton(
+                            onPressed: () => context.go('/club'),
+                            child: const Text('Go to Club'),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class ClubPostsPage extends StatefulWidget {
   const ClubPostsPage({super.key});
@@ -49,8 +93,7 @@ class _ClubPostsPageState extends State<ClubPostsPage> {
                     'sent' => 'Post published and push accepted for delivery.',
                     'pending' =>
                       'Post published. Push delivery is unconfirmed.',
-                    'partial' =>
-                      'Post published. Push accepted for some opted-in devices.',
+                    'partial' => 'Post published. Push accepted for some opted-in devices.',
                     'no_recipients' => 'Post published. No opted-in devices matched the audience.',
                     _ =>
                       'Post published. Push delivery could not be confirmed.',
@@ -269,7 +312,7 @@ class _PublishPostDialogState extends State<_PublishPostDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Posts are visible to anyone in the app.'),
+            const Text('Club posts require sign-in.'),
             TextFormField(
               controller: _title,
               readOnly: _attempted,
