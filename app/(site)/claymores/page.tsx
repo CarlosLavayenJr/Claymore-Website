@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { countries } from '@/lib/countries'
 
 export const metadata: Metadata = {
     title: 'International Rugby Community in Orlando',
@@ -16,16 +15,9 @@ export default function InternationalClubPage() {
                 The Central Florida Claymores bring together players from around the world.
                 Whatever language you speak, you’re welcome at our club.
             </p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-                {countries.map(country => (
-                    <li key={country.slug}>
-                        <Link className="block rounded-lg border border-current p-5 font-semibold hover:underline"
-                            href={`/claymores/${country.slug}`} lang={country.language}>
-                            {country.label}
-                        </Link>
-                    </li>
-                ))}
-            </ul>
+            <Link href="/join" className="mt-8 inline-block font-semibold underline">
+                Come to training
+            </Link>
         </section>
     )
 }
