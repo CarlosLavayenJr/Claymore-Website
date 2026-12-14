@@ -6,6 +6,7 @@ import { Turnstile, TurnstileInstance } from '@marsidev/react-turnstile'
 interface FormData {
     name: string
     email: string
+    phone: string
     subject: string
     message: string
     company: string // honeypot — must stay empty
@@ -15,6 +16,7 @@ export default function ContactForm() {
     const [formData, setFormData] = useState<FormData>({
         name: '',
         email: '',
+        phone: '',
         subject: '',
         message: '',
         company: '',
@@ -96,6 +98,19 @@ export default function ContactForm() {
                     className={inputClass}
                     placeholder="you@example.com"
                     required
+                />
+            </div>
+            <div>
+                <label htmlFor="phone" className={labelClass}>Phone number (optional)</label>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    autoComplete="tel"
+                    maxLength={40}
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className={inputClass}
                 />
             </div>
             <div>
