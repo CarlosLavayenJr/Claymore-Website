@@ -12,18 +12,19 @@ import 'push_messaging.dart';
 enum ClubAlert {
   matches('Match updates', 'claymores_matches'),
   // The topic keeps its old name so existing subscribers stay subscribed.
-  practice('Club events & practice', 'claymores_practice');
+  practice('Club events & practice', 'claymores_practice'),
+  dues('Dues reminders', null);
 
   const ClubAlert(this.label, this.topic);
-  final String label, topic;
+  final String label;
+  final String? topic;
 
   /// Where the switch is remembered.
   String get prefKey => 'alerts.$name';
 }
 
-/// Push notifications: club-wide topics, plus (for signed-in members with
-/// "Match updates" on) this device's token registered with the API so the
-/// club can send personal reminders and lineup notices.
+/// Push notifications use club-wide topics and register opted-in members'
+/// devices for personal match, lineup and dues reminders.
 ///
 /// Inert unless [supported]: without `ENABLE_PUSH` and the Firebase defines
 /// nothing here touches Firebase.
@@ -60,6 +61,16 @@ class ClubNotifications {
   String? _registered;
   final _subscriptions = <StreamSubscription<Object?>>[];
   bool _attached = false;
+  Future<void> _deviceUpdates = Future<void>.value();
+
+  Future<void> _updateDevice(Future<void> Function() operation) {
+    final update = _deviceUpdates.then((_) => operation());
+    _deviceUpdates = update.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return update;
+  }
 
   /// Starts device registration and notification taps. Called once at
   /// launch; does nothing unless [supported].
@@ -81,7 +92,9 @@ class ClubNotifications {
       _subscriptions
         ..add(
           messaging.onTokenRefresh.listen(
-            (token) => unawaited(_quietly(() => _register(token: token))),
+            (token) => unawaited(
+              _quietly(() => _updateDevice(() => _register(token: token))),
+            ),
           ),
         )
         ..add(messaging.onMessageOpened.listen((data) => _opened(data, open)));
@@ -96,6 +109,7 @@ class ClubNotifications {
   /// `/match/{id}` for a notification about a match, `/event/{id}` for a
   /// club event.
   static String? locationFor(Map<String, dynamic> data) {
+    if (data['type'] == 'dues') return '/club';
     final post = data['postId'];
     if (post is String && post.isNotEmpty) {
       return '/club-posts/${Uri.encodeComponent(post)}';
@@ -124,29 +138,46 @@ class ClubNotifications {
       _registered = null;
       return;
     }
-    // After sign-in (or a restored session): register again if this device
-    // already has match updates on and notifications allowed.
+    // Restore personal notifications for this member when they have opted in.
     unawaited(
       _quietly(() async {
-        if (await messaging.hasPermission()) await _register();
+        if (await messaging.hasPermission()) await _updateDevice(_register);
       }),
     );
   }
 
-  Future<bool> _matchAlertsOn() async =>
-      await _prefs?.getBool(ClubAlert.matches.prefKey) ?? false;
+  String preferenceKey(ClubAlert alert) => alert == ClubAlert.dues
+      ? '${alert.prefKey}.${_auth?.user?.subject ?? ''}'
+      : alert.prefKey;
 
-  /// Sends this device's token to the API when a member is signed in and
-  /// match updates are on ([force]: being switched on right now).
-  Future<void> _register({String? token, bool force = false}) async {
+  Future<bool> alertEnabled(ClubAlert alert) async =>
+      await _prefs?.getBool(preferenceKey(alert)) ?? false;
+
+  Future<void> _register({String? token}) async {
     final members = _members;
     final auth = _auth;
     if (members == null || auth == null || !auth.signedIn) return;
-    if (!force && !await _matchAlertsOn()) return;
+    final subject = auth.user?.subject;
+    final matches = await alertEnabled(ClubAlert.matches);
+    final dues = await alertEnabled(ClubAlert.dues);
+    if (!matches && !dues) return;
     if (!await messaging.apnsReady()) return;
     final value = token ?? await messaging.token();
-    if (value == null || value.isEmpty) return;
-    await members.registerDevice(value, _platformName);
+    if (value == null || value.isEmpty) {
+      if (dues) {
+        throw StateError(
+          'The device is still setting up push. Try again shortly.',
+        );
+      }
+      return;
+    }
+    if (auth.user?.subject != subject || !auth.signedIn) return;
+    await members.registerDevice(
+      value,
+      _platformName,
+      matchAlerts: matches,
+      duesAlerts: dues,
+    );
     _registered = value;
   }
 
@@ -164,8 +195,12 @@ class ClubNotifications {
   /// Runs before the session's tokens are dropped, while the API still
   /// accepts them.
   Future<void> _beforeSignOut() async {
-    if (_registered == null && !await _matchAlertsOn()) return;
-    await _unregister();
+    if (_registered == null &&
+        !await alertEnabled(ClubAlert.matches) &&
+        !await alertEnabled(ClubAlert.dues)) {
+      return;
+    }
+    await _updateDevice(_unregister);
   }
 
   static Future<void> _quietly(Future<void> Function() action) async {
@@ -177,29 +212,63 @@ class ClubNotifications {
   }
 
   Future<void> subscribe(ClubAlert alert, bool enabled) async {
+    if (alert == ClubAlert.dues &&
+        (_members == null || _auth?.signedIn != true)) {
+      throw StateError('Sign in to turn on dues reminders.');
+    }
+    final key = preferenceKey(alert);
+    final previous = await _prefs?.getBool(key) ?? false;
     await messaging.ensureInitialized();
-    if (!enabled) {
-      await messaging.unsubscribeFromTopic(alert.topic);
-      if (alert == ClubAlert.matches) await _quietly(_unregister);
-      return;
+    if (enabled) {
+      if (!await messaging.requestPermission()) {
+        throw StateError('Allow notifications in your device settings first.');
+      }
+      // Auto-init has to be on before we wait for the iOS device token.
+      await messaging.prepareForeground();
+      if (!await _waitForApns()) {
+        throw StateError(
+          'The device is still setting up push. Try again shortly.',
+        );
+      }
     }
 
-    if (!await messaging.requestPermission()) {
-      throw StateError('Allow notifications in your device settings first.');
+    final topic = alert.topic;
+    if (topic != null) {
+      if (enabled) {
+        await messaging.subscribeToTopic(topic);
+      } else {
+        await messaging.unsubscribeFromTopic(topic);
+      }
     }
-    // Turns on FCM auto-init, which is what asks iOS for an APNs token
-    // (FirebaseMessagingAutoInitEnabled is off until the member opts in), so
-    // it must come before waiting for that token.
-    await messaging.prepareForeground();
-    // iOS hands out the APNs token a moment after registering.
-    if (!await _waitForApns()) {
+    if (alert == ClubAlert.dues && key != preferenceKey(alert)) {
       throw StateError(
-        'The device is still setting up push. Try again shortly.',
+        'Your session changed. Sign in to update dues reminders.',
       );
     }
-    await messaging.subscribeToTopic(alert.topic);
+    await _prefs?.setBool(key, enabled);
+    if (alert == ClubAlert.practice) return;
+
+    Future<void> sync() async {
+      if (await alertEnabled(ClubAlert.matches) ||
+          await alertEnabled(ClubAlert.dues)) {
+        await _register();
+      } else {
+        await _unregister();
+      }
+    }
+
     if (alert == ClubAlert.matches) {
-      await _quietly(() => _register(force: true));
+      await _quietly(() => _updateDevice(sync));
+    } else {
+      try {
+        await _updateDevice(sync);
+      } on Exception {
+        await _prefs?.setBool(key, previous);
+        rethrow;
+      } on StateError {
+        await _prefs?.setBool(key, previous);
+        rethrow;
+      }
     }
   }
 

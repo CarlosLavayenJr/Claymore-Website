@@ -213,6 +213,56 @@ class _AdminBodyState extends State<_AdminBody>
     );
   }
 
+  bool sendingDuesReminders = false;
+
+  Future<void> remindOutstandingDues() async {
+    if (sendingDuesReminders) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Send dues reminders?'),
+        content: const Text(
+          'Club members with a balance who turned on Dues reminders will receive a push. '
+          'Members with a payment in progress covering their balance are skipped.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Send reminders'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || sendingDuesReminders) return;
+    setState(() => sendingDuesReminders = true);
+    try {
+      final result = await widget.admin.remindOutstandingDues();
+      if (!mounted) return;
+      final details = [
+        '${result.notified} notified',
+        if (result.alreadyReminded > 0)
+          '${result.alreadyReminded} already attempted today',
+        if (result.noOptIn > 0) '${result.noOptIn} without an opted-in device',
+        if (result.failed > 0) '${result.failed} could not be notified',
+      ].join(' · ');
+      showMessage(context, details);
+    } on ApiException catch (error) {
+      if (mounted) {
+        showMessage(context, error.error ?? 'Could not send dues reminders.');
+      }
+    } on Exception {
+      if (mounted) {
+        showMessage(context, 'Could not confirm delivery of dues reminders.');
+      }
+    } finally {
+      if (mounted) setState(() => sendingDuesReminders = false);
+    }
+  }
+
   Future<void> assignDues() async {
     final list = await (members ?? widget.admin.members()).then(
       (v) => v,
@@ -767,6 +817,21 @@ class _AdminBodyState extends State<_AdminBody>
             onPressed: automaticDues,
             icon: const Icon(Icons.autorenew, size: 18),
             label: const Text('AUTOMATIC'),
+          ),
+        ),
+        const SizedBox(width: 6),
+        FutureBuilder<_DuesBoard>(
+          future: dues,
+          builder: (context, snapshot) => IconButton(
+            tooltip: sendingDuesReminders
+                ? 'Sending dues reminders'
+                : 'Remind unpaid members',
+            onPressed:
+                sendingDuesReminders ||
+                    (snapshot.data?.outstandingCents ?? 0) <= 0
+                ? null
+                : remindOutstandingDues,
+            icon: const Icon(Icons.notifications_outlined),
           ),
         ),
       ],

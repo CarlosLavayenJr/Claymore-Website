@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/widgets.dart';
 import 'notifications.dart';
@@ -8,10 +7,10 @@ class AlertSettings extends StatefulWidget {
   const AlertSettings({
     super.key,
     required this.notifications,
-    required this.prefs,
+    this.showDues = false,
   });
   final ClubNotifications notifications;
-  final SharedPreferencesAsync prefs;
+  final bool showDues;
 
   @override
   State<AlertSettings> createState() => _AlertSettingsState();
@@ -23,7 +22,7 @@ class _AlertSettingsState extends State<AlertSettings> {
 
   Future<Set<ClubAlert>> loadAlerts() async => {
     for (final alert in ClubAlert.values)
-      if (await widget.prefs.getBool(alert.prefKey) ?? false) alert,
+      if (await widget.notifications.alertEnabled(alert)) alert,
   };
 
   Future<void> change(
@@ -41,7 +40,6 @@ class _AlertSettingsState extends State<AlertSettings> {
     });
     try {
       await widget.notifications.subscribe(alert, enabled);
-      await widget.prefs.setBool(alert.prefKey, enabled);
     } on StateError catch (error) {
       if (mounted) {
         setState(() => alerts = Future.value(current));
@@ -76,18 +74,19 @@ class _AlertSettingsState extends State<AlertSettings> {
             child: const Text('Retry loading notification preferences'),
           ),
         for (final alert in ClubAlert.values)
-          SwitchListTile(
-            title: Text(alert.label),
-            subtitle: saving == alert ? const Text('Updating…') : null,
-            contentPadding: EdgeInsets.zero,
-            value: snapshot.data?.contains(alert) ?? false,
-            onChanged:
-                widget.notifications.supported &&
-                    saving == null &&
-                    snapshot.hasData
-                ? (enabled) => change(alert, enabled, snapshot.data!)
-                : null,
-          ),
+          if (alert != ClubAlert.dues || widget.showDues)
+            SwitchListTile(
+              title: Text(alert.label),
+              subtitle: saving == alert ? const Text('Updating…') : null,
+              contentPadding: EdgeInsets.zero,
+              value: snapshot.data?.contains(alert) ?? false,
+              onChanged:
+                  widget.notifications.supported &&
+                      saving == null &&
+                      snapshot.hasData
+                  ? (enabled) => change(alert, enabled, snapshot.data!)
+                  : null,
+            ),
       ],
     ),
   );

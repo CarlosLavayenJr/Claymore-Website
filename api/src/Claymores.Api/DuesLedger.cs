@@ -412,6 +412,9 @@ internal static class DuesEndpoints
             .WithSummary("List members who have signed in, for assigning dues").Produces(200).Produces(401).Produces(403);
         admin.MapGet("/", async (DuesLedger ledger, CancellationToken ct) => Results.Ok(await ledger.ListAsync(null, ct)))
             .WithSummary("List club dues").Produces<List<DuesAssessment>>().Produces(401).Produces(403);
+        admin.MapPost("/reminders", DuesPushReminders.SendAsync)
+            .AddEndpointFilter(SameOriginGuard.Filter)
+            .WithSummary("Notify opted-in members with an outstanding dues balance");
         admin.MapGet("/{id:guid}", async (Guid id, DuesLedger ledger, CancellationToken ct) =>
             await ledger.DetailAsync(id, null, ct) is { } detail ? Results.Ok(detail) : Results.NotFound())
             .WithSummary("Get club dues and payment history").Produces<DuesDetail>().Produces(401).Produces(403).Produces(404);

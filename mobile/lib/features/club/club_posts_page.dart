@@ -279,7 +279,9 @@ class _PublishPostDialogState extends State<_PublishPostDialog> {
               decoration: const InputDecoration(labelText: 'Push audience'),
               items: [
                 const DropdownMenuItem(value: 'none', child: Text('Post only')),
-                for (final alert in ClubAlert.values)
+                for (final alert in ClubAlert.values.where(
+                  (alert) => alert.topic != null,
+                ))
                   DropdownMenuItem(value: alert.name, child: Text(alert.label)),
               ],
               onChanged: _attempted

@@ -28,6 +28,21 @@ class AdminRepository {
 
   /// `GET /v1/admin/dues`: every assessment in the club. Throws
   /// [ApiException] 404 when dues are switched off in the API.
+  Future<({int notified, int alreadyReminded, int noOptIn, int failed})>
+  remindOutstandingDues() async {
+    final result = await _api.postJson(
+      '/v1/admin/dues/reminders',
+      null,
+      auth: true,
+    ) as Map<String, dynamic>;
+    return (
+      notified: result['notified'] as int,
+      alreadyReminded: result['alreadyReminded'] as int,
+      noOptIn: result['noOptIn'] as int,
+      failed: result['failed'] as int,
+    );
+  }
+
   Future<List<DuesAssessment>> allDues() async => _list(
     await _api.getJson('/v1/admin/dues', auth: true),
     DuesAssessment.fromJson,
