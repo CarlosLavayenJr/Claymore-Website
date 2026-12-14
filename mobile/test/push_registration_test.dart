@@ -187,7 +187,7 @@ void main() {
         containsAllInOrder(['subscribe claymores_matches']),
       );
       expect(deviceCalls(), [
-        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
+        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false,"practiceAlerts":false}',
       ]);
       final register = requests.lastWhere(
         (r) => r.url.path == '/v1/me/devices',
@@ -209,7 +209,7 @@ void main() {
     await notifications.subscribe(ClubAlert.matches, true);
     expect(messaging.calls, contains('subscribe claymores_matches'));
     expect(deviceCalls(), [
-      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
+      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false,"practiceAlerts":false}',
     ]);
   });
 
@@ -221,7 +221,7 @@ void main() {
     await notifications.subscribe(ClubAlert.matches, true);
     expect(messaging.calls, contains('subscribe claymores_matches'));
     expect(deviceCalls(), [
-      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
+      '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false,"practiceAlerts":false}',
     ]);
   });
 
@@ -237,13 +237,20 @@ void main() {
     expect(messaging.calls, isNot(contains('subscribe claymores_matches')));
   });
 
-  test('practice updates only use the topic', () async {
-    final notifications = await attached();
-    await auth.signIn();
-    await notifications.subscribe(ClubAlert.practice, true);
-    expect(messaging.calls, contains('subscribe claymores_practice'));
-    expect(deviceCalls(), isEmpty);
-  });
+  test(
+    'practice updates subscribe publicly and register for targeted club posts',
+    () async {
+      final notifications = await attached();
+      await auth.signIn();
+      await notifications.subscribe(ClubAlert.practice, true);
+      expect(messaging.calls, contains('subscribe claymores_practice'));
+      final registration =
+          jsonDecode(requests.last.body) as Map<String, dynamic>;
+      expect(registration['practiceAlerts'], isTrue);
+      expect(registration['matchAlerts'], isFalse);
+      expect(registration['duesAlerts'], isFalse);
+    },
+  );
 
   test(
     're-registers after sign-in and on token refresh, removes on sign-out',
@@ -255,14 +262,14 @@ void main() {
       await auth.signIn();
       await pumpEventQueue();
       expect(deviceCalls(), [
-        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false}',
+        '/v1/me/devices {"token":"fcm-1","platform":"ios","matchAlerts":true,"duesAlerts":false,"practiceAlerts":false}',
       ]);
 
       messaging.refreshes.add('fcm-2');
       await pumpEventQueue();
       expect(
         deviceCalls().last,
-        '/v1/me/devices {"token":"fcm-2","platform":"ios","matchAlerts":true,"duesAlerts":false}',
+        '/v1/me/devices {"token":"fcm-2","platform":"ios","matchAlerts":true,"duesAlerts":false,"practiceAlerts":false}',
       );
 
       await auth.signOut();

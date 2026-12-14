@@ -202,8 +202,9 @@ export type SaveLineupInput = { slots: { number: number; subject: string }[]; pu
 
 export type ClubPost = { id: string; title: string; body: string; publishedAt: string }
 export type ClubPostAlert = 'matches' | 'practice' | null
-export type ClubPostInput = { id: string; title: string; body: string; alert: ClubPostAlert }
-export type ClubPostPushStatus = 'none' | 'pending' | 'sent' | 'failed'
+export type ClubPostAudience = 'players' | 'coaches' | 'players_and_coaches' | 'all'
+export type ClubPostInput = { id: string; title: string; body: string; alert: ClubPostAlert; audience: ClubPostAudience }
+export type ClubPostPushStatus = 'none' | 'pending' | 'sent' | 'failed' | 'partial' | 'no_recipients'
 export type DuesReminderResult = { notified: number; alreadyReminded: number; noOptIn: number; failed: number }
 
 export type ApiResult<T> =
@@ -288,7 +289,7 @@ export class ClaymoresApiClient {
     }
 
     publishClubPost(post: ClubPostInput) {
-        return this.request<{ pushStatus: ClubPostPushStatus }>('POST', '/v1/club-posts', post, 15_000)
+        return this.request<{ pushStatus: ClubPostPushStatus }>('POST', '/v1/club-posts/targeted', post, 15_000)
     }
 
     remindOutstandingDues() {

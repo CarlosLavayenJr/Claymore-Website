@@ -29,12 +29,14 @@ class MemberRepository {
     required String title,
     required String body,
     required String? alert,
+    required String audience,
   }) async {
-    final result = await _api.postJson('/v1/club-posts', {
+    final result = await _api.postJson('/v1/club-posts/targeted', {
       'id': id,
       'title': title,
       'body': body,
       'alert': alert,
+      'audience': audience,
     }, auth: true) as Map<String, dynamic>;
     return result['pushStatus'] as String;
   }
@@ -167,11 +169,13 @@ class MemberRepository {
     String platform, {
     required bool matchAlerts,
     required bool duesAlerts,
+    required bool practiceAlerts,
   }) => _api.postJson('/v1/me/devices', {
     'token': token,
     'platform': platform,
     'matchAlerts': matchAlerts,
     'duesAlerts': duesAlerts,
+    'practiceAlerts': practiceAlerts,
   }, auth: true);
 
   /// `POST /v1/me/devices/remove` (204): stop pushing to this device.
