@@ -5,6 +5,7 @@ import TeamPhotoGrid from '@/components/team-photo-grid'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { countries } from '@/lib/countries'
+import { CountryFlag } from '../country-flag'
 
 type Props = { params: Promise<{ country: string }> }
 
@@ -38,7 +39,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CountryPage({ params }: Props) {
     const country = await getCountry(params)
-    const openPhotoLabel = country.language === 'pt-BR' ? 'Abrir foto' : 'Open photo'
 
     return (
         <article lang={country.language}>
@@ -48,6 +48,10 @@ export default async function CountryPage({ params }: Props) {
                         <Link href="/claymores" className="text-sm font-semibold text-[#fd80b5] hover:underline">
                             {country.hub}
                         </Link>
+                        <div className="mt-5 flex items-center gap-2.5 text-sm font-semibold text-gray-200">
+                            <CountryFlag flag={country.flag} />
+                            <span>{country.country}</span>
+                        </div>
                         <h1 className="mt-4 font-claymore text-4xl leading-tight sm:text-5xl">{country.title}</h1>
                         <p className="mt-4 max-w-lg text-lg leading-relaxed text-gray-300">{country.intro}</p>
                         <Button asChild variant="claymore" size="lg" className="mt-6">
@@ -56,7 +60,7 @@ export default async function CountryPage({ params }: Props) {
                     </div>
                     <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[26rem]">
                         <TeamPhotoGrid photos={[country.hero]} count={1} shuffle={false} featured
-                            openPhotoLabel={openPhotoLabel} />
+                            openPhotoLabel={country.openPhoto} />
                     </div>
                 </div>
             </section>
@@ -84,7 +88,7 @@ export default async function CountryPage({ params }: Props) {
             <section aria-labelledby="club-gallery">
                 <h2 id="club-gallery" className="mb-6 px-4 text-center font-claymore text-3xl">{country.gallery}</h2>
                 <TeamPhotoGrid photos={country.photos} count={country.photos.length} shuffle={false}
-                    openPhotoLabel={openPhotoLabel} />
+                    openPhotoLabel={country.openPhoto} />
             </section>
         </article>
     )
