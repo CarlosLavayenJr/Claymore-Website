@@ -217,19 +217,22 @@ public static partial class RugbyFlParser
 
     // ── Championship page ───────────────────────────────────────────────────
 
-    public static ParsedChampionship? ParseChampionship(string html)
+    public static ParsedChampionship? ParseChampionship(string html, bool d3Only = false)
     {
         using var document = Parser.ParseDocument(html);
         var schedule = ParseSchedule(document);
         var rows = ParseStandings(document);
         var source = StandingsSource.StandingsTable;
-        if (rows.Count == 0 && schedule.Count > 0)
+        if (!d3Only && rows.Count == 0 && schedule.Count > 0)
         {
             // The schedule has no pool column, so ExcludePools below has nothing to drop here.
             rows = ComputeStandingsFromSchedule(schedule);
             source = StandingsSource.ComputedFromSchedule;
         }
-        rows = ExcludePools(rows);
+        // The mixed 202 table uses "Unique" for every team, including Division 3.
+        rows = d3Only
+            ? rows.Where(row => row.TeamName.EndsWith("(D3)", StringComparison.OrdinalIgnoreCase)).ToList()
+            : ExcludePools(rows);
         return rows.Count == 0 ? null : new ParsedChampionship(Rank(rows), ExtractPlayoffs(schedule), source);
     }
 

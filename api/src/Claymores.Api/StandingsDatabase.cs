@@ -176,8 +176,7 @@ public sealed partial class StandingsDatabase(NpgsqlDataSource dataSource)
 /// <summary>
 /// The public standings reads. With Standings:Source=postgres, seasons scraped into Postgres are
 /// served from there and every other season falls back to Sanity, so seasons the scraper has not
-/// stored yet (2026-2027 while rugbyfl.com returns HTTP 500 for championship 203, and the older
-/// archived seasons) keep working. Each fallback is logged.
+/// stored yet remain available. Each fallback is logged.
 /// </summary>
 public sealed class StandingsReader(SanityData sanity, ILogger<StandingsReader> logger, StandingsDatabase? database = null)
 {

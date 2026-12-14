@@ -87,6 +87,7 @@ interface InnerProps {
 }
 
 function FullTable({ doc, resolved, className }: InnerProps) {
+    const updated = doc.lastUpdated ? new Date(doc.lastUpdated) : null
     return (
         <section
             className={`border border-[#EAEAEA] rounded-xl bg-white overflow-hidden shadow-sm ${className}`}
@@ -132,7 +133,16 @@ function FullTable({ doc, resolved, className }: InnerProps) {
                 </table>
             </div>
 
-            <footer className="px-4 py-2.5 border-t border-[#EAEAEA] text-right">
+            <footer className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-[#EAEAEA]">
+                {updated && Number.isFinite(updated.getTime()) && (
+                    <p className="text-xs text-[#555]">
+                        Last updated <time dateTime={updated.toISOString()}>
+                            {new Intl.DateTimeFormat('en-US', {
+                                dateStyle: 'medium', timeZone: 'America/New_York',
+                            }).format(updated)}
+                        </time>
+                    </p>
+                )}
                 <Link
                     href={`/standings/${seasonYearForUrl(doc.seasonLabel)}`}
                     className="text-[10px] font-semibold uppercase tracking-widest text-[#fd80b5] hover:underline"

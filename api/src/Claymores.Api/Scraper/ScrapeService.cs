@@ -167,11 +167,15 @@ public sealed class ScrapeService(IRugbyFlSource source, ScrapeStore store, ILog
             (championshipId, seasonLabel, divisionName) = (config.ChampionshipId, config.SeasonLabel, config.DivisionName);
         }
 
-        var url = RugbyFlClient.ChampionshipUrl(championshipId);
+        // Keep the existing 2026–27 D3 standings key for API reads and season links.
+        var sourceChampionshipId = championshipId == "203" && seasonLabel == "2026-2027"
+            ? "202"
+            : championshipId;
+        var url = RugbyFlClient.ChampionshipUrl(sourceChampionshipId);
         string html;
         try
         {
-            html = await source.ChampionshipPageAsync(championshipId, ct);
+            html = await source.ChampionshipPageAsync(sourceChampionshipId, ct);
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -182,7 +186,7 @@ public sealed class ScrapeService(IRugbyFlSource source, ScrapeStore store, ILog
             return Failed(championshipId, seasonLabel, url, detail);
         }
 
-        var parsed = RugbyFlParser.ParseChampionship(html);
+        var parsed = RugbyFlParser.ParseChampionship(html, d3Only: sourceChampionshipId == "202");
         if (parsed is null)
         {
             const string detail = "parsed 0 rows — page structure may have changed";
