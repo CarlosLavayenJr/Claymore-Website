@@ -57,6 +57,7 @@ const Footer = async () => {
                                 { href: '/join', label: 'Join' },
                                 { href: '/faq', label: 'FAQ' },
                                 { href: '/contact', label: 'Contact' },
+                                { href: '/donate', label: 'Donate' },
                                 { href: '/privacy', label: 'Privacy' },
                             ].map(({ href, label }) => (
                                 <li key={href}>
