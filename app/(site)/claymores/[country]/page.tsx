@@ -1,0 +1,91 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import TeamPhotoGrid from '@/components/team-photo-grid'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { countries } from '@/lib/countries'
+
+type Props = { params: Promise<{ country: string }> }
+
+export function generateStaticParams() {
+    return countries.map(({ slug }) => ({ country: slug }))
+}
+
+async function getCountry(params: Props['params']) {
+    const { country } = await params
+    const content = countries.find(({ slug }) => slug === country)
+    if (!content) notFound()
+    return content
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const country = await getCountry(params)
+    const canonical = `/claymores/${country.slug}`
+    return {
+        title: `${country.title} | ${country.country}`,
+        description: country.description,
+        alternates: { canonical },
+        openGraph: {
+            title: country.title,
+            description: country.description,
+            locale: country.ogLocale,
+            url: canonical,
+            images: [{ url: country.hero.url, alt: country.hero.alt }],
+        },
+    }
+}
+
+export default async function CountryPage({ params }: Props) {
+    const country = await getCountry(params)
+    const openPhotoLabel = country.language === 'pt-BR' ? 'Abrir foto' : 'Open photo'
+
+    return (
+        <article lang={country.language}>
+            <section className="bg-black text-white">
+                <div className="mx-auto grid max-w-7xl md:grid-cols-2">
+                    <div className="self-center px-4 py-12 sm:px-8 md:py-16">
+                        <Link href="/claymores" className="text-sm font-semibold text-[#fd80b5] hover:underline">
+                            {country.hub}
+                        </Link>
+                        <h1 className="mt-4 font-claymore text-4xl leading-tight sm:text-5xl">{country.title}</h1>
+                        <p className="mt-4 max-w-lg text-lg leading-relaxed text-gray-300">{country.intro}</p>
+                        <Button asChild variant="claymore" size="lg" className="mt-6">
+                            <Link href="/join">{country.join}</Link>
+                        </Button>
+                    </div>
+                    <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[26rem]">
+                        <TeamPhotoGrid photos={[country.hero]} count={1} shuffle={false} featured
+                            openPhotoLabel={openPhotoLabel} />
+                    </div>
+                </div>
+            </section>
+
+            <section className="container mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-[3fr_2fr] md:gap-12 md:py-16">
+                <div>
+                    <h2 className="mb-4 font-claymore text-3xl">{country.storyTitle}</h2>
+                    <div className="space-y-4 text-base leading-relaxed text-muted-foreground">
+                        {country.story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+                    </div>
+                </div>
+                <Card className="self-start">
+                    <CardHeader>
+                        <h2 className="font-claymore text-2xl">{country.visitTitle}</h2>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="leading-relaxed text-muted-foreground">{country.visit}</p>
+                        <Button asChild variant="link" className="mt-3 h-auto whitespace-normal px-0 text-left underline">
+                            <Link href="/fixtures">{country.fixtures}</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </section>
+
+            <section aria-labelledby="club-gallery">
+                <h2 id="club-gallery" className="mb-6 px-4 text-center font-claymore text-3xl">{country.gallery}</h2>
+                <TeamPhotoGrid photos={country.photos} count={country.photos.length} shuffle={false}
+                    openPhotoLabel={openPhotoLabel} />
+            </section>
+        </article>
+    )
+}
