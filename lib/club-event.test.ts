@@ -2,6 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clubEventName, isClubEvent, matchLabel, orlandoDateTime } from './seo'
 
+test('titles that already name the club skip the layout suffix', async () => {
+    const { pageTitle } = await import('./seo')
+    assert.deepEqual(pageTitle('Rugby Near Kissimmee, FL | Central Florida Claymores RFC'), { absolute: 'Rugby Near Kissimmee, FL | Central Florida Claymores RFC' })
+    assert.equal(pageTitle('Privacy Policy'), 'Privacy Policy')
+})
+
 test('Claymores vs Claymores is a club event; real games are not', () => {
     assert.equal(isClubEvent({ homeTeam: 'Claymores', awayTeam: 'Claymores' }), true)
     assert.equal(isClubEvent({ homeTeam: 'Claymores', awayTeam: 'Lakeland (D3)' }), false)
@@ -25,10 +31,4 @@ test('match times carry Orlando\'s offset for that day', () => {
     assert.equal(orlandoDateTime('2026-10-03', '11:00:00'), '2026-10-03T11:00:00-04:00')
     assert.equal(orlandoDateTime('2027-03-14', '14:00:00'), '2027-03-14T14:00:00-04:00')
     assert.equal(orlandoDateTime('2026-11-01', '14:00:00'), '2026-11-01T14:00:00-05:00')
-})
-
-test('titles that already name the club skip the layout suffix', async () => {
-    const { pageTitle } = await import('./seo')
-    assert.deepEqual(pageTitle('Rugby Near Kissimmee, FL | Central Florida Claymores RFC'), { absolute: 'Rugby Near Kissimmee, FL | Central Florida Claymores RFC' })
-    assert.equal(pageTitle('Privacy Policy'), 'Privacy Policy')
 })
