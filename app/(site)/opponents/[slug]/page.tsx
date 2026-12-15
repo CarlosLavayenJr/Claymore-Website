@@ -16,7 +16,7 @@ import {
     seasonLabel,
     sportsTeamSchema,
 } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -52,12 +52,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         title,
         description,
         alternates: { canonical: `/opponents/${slug}` },
-        openGraph: {
+        ...socialMetadata({
             title,
             description,
             url: `/opponents/${slug}`,
-            images: ogImage(`/opponents/${slug}`),
-        },
+        }),
     }
 }
 

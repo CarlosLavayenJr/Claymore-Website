@@ -7,7 +7,7 @@ import {
     type SanitySeasonDivision,
 } from '@/sanity/lib/queries'
 import MatchResultsTable from '@/components/match-results-table'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { buildDivisionsBySeason } from '@/lib/divisions'
 
 export const revalidate = 3600
@@ -16,12 +16,12 @@ export const metadata: Metadata = {
     title: 'Match Results & History | Central Florida Claymores RFC',
     description: 'Full match history and results for the Central Florida Claymores RFC — Orlando rugby. Scores, standings, and season records.',
     alternates: { canonical: '/results' },
-    openGraph: {
+    ...socialMetadata({
         title: 'Match Results | Central Florida Claymores RFC | Orlando Rugby',
         description: 'Season-by-season match results for the Central Florida Claymores RFC.',
         url: '/results',
-        images: ogImage(),
-    },
+        imagePath: '/share/results',
+    }),
 }
 
 export default async function ResultsPage() {

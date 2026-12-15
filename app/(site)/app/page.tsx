@@ -4,24 +4,18 @@ import Link from 'next/link'
 import { ArrowDown, CalendarDays, MapPin, ShieldCheck } from 'lucide-react'
 import AppStoreBadge from '@/components/app-store-badge'
 import { appPageDescription, appPageTitle } from '@/lib/app-listing'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import AppPreview from './app-preview'
-
-const images = ogImage('/app')
 
 export const metadata: Metadata = {
     title: appPageTitle,
     description: appPageDescription,
     alternates: { canonical: '/app' },
-    openGraph: {
-        type: 'website',
-        siteName: 'Central Florida Claymores RFC',
+    ...socialMetadata({
         title: appPageTitle,
         description: appPageDescription,
         url: '/app',
-        images,
-    },
-    twitter: { card: 'summary_large_image', title: appPageTitle, description: appPageDescription, images },
+    }),
 }
 
 const features = [

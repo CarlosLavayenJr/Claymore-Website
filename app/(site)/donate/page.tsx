@@ -1,3 +1,4 @@
+import { socialMetadata } from '@/lib/og'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -35,7 +36,12 @@ export const metadata: Metadata = {
     title: 'Donate to the Central Florida Claymores',
     description: 'Support the Central Florida Claymores Rugby Football Club in Orlando with a donation via Zelle.',
     alternates: { canonical: '/donate' },
-    openGraph: { url: '/donate', images: [{ url: photos[0].url, alt: photos[0].alt }] },
+    ...socialMetadata({
+        title: 'Donate to the Central Florida Claymores',
+        description: 'Support the Central Florida Claymores Rugby Football Club in Orlando with a donation via Zelle.',
+        url: '/donate',
+        imagePath: '/share/donate',
+    }),
 }
 
 export default async function DonatePage() {

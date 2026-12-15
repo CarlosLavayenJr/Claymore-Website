@@ -8,7 +8,7 @@ import JsonLd from '@/components/json-ld'
 import Breadcrumbs from '@/components/breadcrumbs'
 import LeagueTable from '@/components/league-table'
 import { breadcrumbSchema, displaySeason, seasonYearForUrl } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -17,13 +17,12 @@ export const metadata: Metadata = {
     description:
         'Season-by-season Florida Rugby Union league standings featuring the Central Florida Claymores RFC — Orlando rugby in the USA Rugby D3 South competition.',
     alternates: { canonical: '/standings' },
-    openGraph: {
+    ...socialMetadata({
         title: 'Florida Rugby Union Standings | Central Florida Claymores RFC',
-        description:
-            "Browse every season's Florida Rugby Union league table, with the Central Florida Claymores' final standings across years of Orlando rugby.",
+        description: "Browse every season's Florida Rugby Union league table, with the Central Florida Claymores' final standings across years of Orlando rugby.",
         url: '/standings',
-        images: ogImage('/standings'),
-    },
+        imagePath: '/share/standings',
+    }),
 }
 
 export default async function StandingsIndexPage() {

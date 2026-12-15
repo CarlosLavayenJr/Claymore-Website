@@ -8,7 +8,7 @@ import BlogContent from './BlogContent'
 import JsonLd from '@/components/json-ld'
 import Breadcrumbs from '@/components/breadcrumbs'
 import { articleSchema } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -27,12 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         alternates: {
             canonical: `/blog/${slug}`,
         },
-        openGraph: {
+        ...socialMetadata({
             title: post.title,
-            description: post.excerpt ?? undefined,
+            description: post.excerpt || 'Club news from the Central Florida Claymores RFC.',
             url: `/blog/${slug}`,
-            images: post.coverImageUrl ? [{ url: post.coverImageUrl }] : ogImage(`/blog/${slug}`),
-        },
+            type: 'article',
+        }),
     }
 }
 

@@ -1,9 +1,8 @@
-import { getMatches, getMatchForSlug, getTeams } from '@/lib/claymores-api'
+import { getFestivalForSlug, getMatches, getMatchForSlug, getPublicClubEvents, getTeams } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { PortableText } from 'next-sanity'
-import { client } from '@/sanity/lib/client'
 import { type SanityMatch, type SanityTeam } from '@/sanity/lib/queries'
 import JsonLd from '@/components/json-ld'
 import Breadcrumbs from '@/components/breadcrumbs'
@@ -24,9 +23,8 @@ import {
     sportsEventSchema,
 } from '@/lib/seo'
 import FestivalDetails from '@/components/festival-details'
-import { festivalForClubEvent, festivalsQuery, festivalSlug, withoutFestivalDuplicates } from '@/lib/festivals'
-import type { SanityPractice } from '@/sanity/lib/queries'
-import { ogImage } from '@/lib/og'
+import { festivalForClubEvent, festivalSlug, withoutFestivalDuplicates } from '@/lib/festivals'
+import { socialMetadata } from '@/lib/og'
 import { memberAuthEnabled } from '@/lib/claymores/auth-env'
 
 export const revalidate = 3600
@@ -38,37 +36,40 @@ interface Params {
 
 export async function generateStaticParams() {
     const matches: SanityMatch[] = await getMatches()
-    const festivals: SanityPractice[] = await client.fetch(festivalsQuery)
+    const festivals = await getPublicClubEvents()
     return [...withoutFestivalDuplicates(matches, festivals).map((m) => ({ slug: matchSlug(m) })), ...festivals.map(event => ({ slug: festivalSlug(event) }))]
-}
-
-async function getFestival(slug: string): Promise<SanityPractice | null> {
-    const festivals: SanityPractice[] = await client.fetch(festivalsQuery)
-    return festivals.find(event => festivalSlug(event) === slug) ?? null
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const { slug } = await params
     const match = await getMatchForSlug(slug)
     if (!match) {
-        const event = await getFestival(slug)
+        const event = await getFestivalForSlug(slug)
         if (!event) return {}
         return {
             title: `${event.title} — ${formatMatchDateLong(event.startDate)} | Orlando Rugby`,
             description: `${event.title}: Central Florida Claymores event details. ${event.venue ?? ''}`,
             alternates: { canonical: `/fixtures/${slug}` },
-            openGraph: { title: event.title, url: `/fixtures/${slug}`, images: ogImage(`/fixtures/${slug}`) },
+            ...socialMetadata({
+                title: event.title,
+                description: `${event.title}: Central Florida Claymores event details. ${event.venue ?? ''}`,
+                url: `/fixtures/${slug}`,
+            }),
         }
     }
     if (isClubEvent(match)) {
-        const festival = festivalForClubEvent(match, await client.fetch<SanityPractice[]>(festivalsQuery))
+        const festival = festivalForClubEvent(match, await getPublicClubEvents())
         if (festival) return { alternates: { canonical: `/fixtures/${festivalSlug(festival)}` } }
         const title = `${clubEventName(match)} — ${formatMatchDateLong(match.date)}`
         return {
             title: `${title} | Orlando Rugby`,
             description: autoMatchSummary(match).slice(0, 200),
             alternates: { canonical: `/fixtures/${slug}` },
-            openGraph: { title, description: autoMatchSummary(match).slice(0, 200), url: `/fixtures/${slug}`, images: ogImage(`/fixtures/${slug}`) },
+            ...socialMetadata({
+                title,
+                description: autoMatchSummary(match).slice(0, 200),
+                url: `/fixtures/${slug}`,
+            }),
         }
     }
     const opp = opponentOf(match)
@@ -91,13 +92,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         title: `${baseTitle} | Orlando Rugby`,
         description: autoMatchSummary(match).slice(0, 200),
         alternates: { canonical: `/fixtures/${slug}` },
-        openGraph: {
+        ...socialMetadata({
             title: baseTitle,
             description: autoMatchSummary(match).slice(0, 200),
             url: `/fixtures/${slug}`,
             type: 'article',
-            images: ogImage(`/fixtures/${slug}`),
-        },
+        }),
     }
 }
 
@@ -130,7 +130,7 @@ export default async function MatchPage({ params, searchParams }: Params) {
         getTeams(),
     ])
     if (!match) {
-        const event = await getFestival(slug)
+        const event = await getFestivalForSlug(slug)
         if (!event) notFound()
         const query = await searchParams
         const preview = event.eventType === 'festival' && process.env.NODE_ENV === 'development' && query.preview === 'results'
@@ -144,7 +144,7 @@ export default async function MatchPage({ params, searchParams }: Params) {
 
     if (isClubEvent(match)) {
         // A festival day has its own, richer page: send this duplicate there for good.
-        const festival = festivalForClubEvent(match, await client.fetch<SanityPractice[]>(festivalsQuery))
+        const festival = festivalForClubEvent(match, await getPublicClubEvents())
         if (festival) permanentRedirect(`/fixtures/${festivalSlug(festival)}`)
     }
     if (isClubEvent(match)) return <ClubEventPage match={match} slug={slug} teams={teams} />

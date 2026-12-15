@@ -3,14 +3,12 @@ import {
     type SanityMatch,
     type SanityTeam,
 } from '@/sanity/lib/queries'
-import { brandedImageResponse, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/og'
+import { brandedImageResponse } from '@/lib/og'
 import { isClaymores, opponentOf, matchOutcome } from '@/lib/seo'
 
-export const alt = 'Claymores vs Opponent — Florida Rugby'
-export const size = OG_SIZE
-export const contentType = OG_CONTENT_TYPE
+export const revalidate = 3600
 
-export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params
     const team: SanityTeam | null = await getTeamForSlug(slug)
     const matches: SanityMatch[] = await getMatches()

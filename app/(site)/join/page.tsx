@@ -3,7 +3,7 @@ import Link from 'next/link'
 import JsonLd from '@/components/json-ld'
 import { organizationSchema } from '@/lib/schema'
 import TeamPhotoStrip from '@/components/team-photo-strip'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule, type PracticeSchedule } from '@/lib/practice-schedule'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,12 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
         title: 'Join a Rugby Club Near You in Orlando, FL — No Experience Needed',
         description: `Searching for rugby near me in Orlando or Central Florida? Join the Claymores RFC — USA Rugby D3. No experience required. Practices every ${s.weekday}. All ages 18+ welcome.`,
         alternates: { canonical: '/join' },
-        openGraph: {
+        ...socialMetadata({
             title: 'Rugby Near Me in Orlando | Join the Central Florida Claymores',
             description: `No experience needed. Practices every ${s.weekday} in Orlando. All skill levels welcome.`,
             url: '/join',
-            images: ogImage(),
-        },
+            imagePath: '/share/join',
+        }),
     }
 }
 

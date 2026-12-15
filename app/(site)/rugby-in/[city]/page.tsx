@@ -6,7 +6,7 @@ import Breadcrumbs from '@/components/breadcrumbs'
 import { organizationSchema } from '@/lib/schema'
 import { breadcrumbSchema } from '@/lib/seo'
 import { CITIES, getCity } from '@/lib/cities'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export const dynamicParams = false
@@ -29,12 +29,11 @@ export async function generateMetadata({
         title,
         description,
         alternates: { canonical: `/rugby-in/${city}` },
-        openGraph: {
+        ...socialMetadata({
             title,
             description,
             url: `/rugby-in/${city}`,
-            images: ogImage(`/rugby-in/${city}`),
-        },
+        }),
     }
 }
 

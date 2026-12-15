@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { client } from '@/sanity/lib/client'
 import { postsQuery, type SanityPost } from '@/sanity/lib/queries'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -12,12 +12,12 @@ export const metadata: Metadata = {
     alternates: {
         canonical: '/blog',
     },
-    openGraph: {
+    ...socialMetadata({
         title: 'News & Updates | Central Florida Claymores RFC | Orlando Rugby',
         description: 'Match recaps, season previews, and club news from Orlando\'s USA Rugby D3 club.',
         url: '/blog',
-        images: ogImage(),
-    },
+        imagePath: '/share/blog',
+    }),
 }
 
 function formatDate(d: string) {

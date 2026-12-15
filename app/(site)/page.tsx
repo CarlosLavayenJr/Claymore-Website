@@ -10,7 +10,7 @@ import TeamPhotoStrip from '@/components/team-photo-strip'
 import { withoutFestivalDuplicates } from '@/lib/festivals'
 import UpcomingEvents from '@/components/upcoming-events'
 import LeagueTable from '@/components/league-table'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 import {
     type SanityMatch,
@@ -30,12 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
         title: { absolute: title },
         description: `Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union since 2018. No experience needed. Join us ${s.weekday}s.`,
         alternates: { canonical: '/' },
-        openGraph: {
+        ...socialMetadata({
             title,
             description: `Orlando's USA Rugby D3 club. No experience needed. Join us ${s.weekday}s.`,
             url: '/',
-            images: ogImage(),
-        },
+        }),
     }
 }
 

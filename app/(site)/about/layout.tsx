@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const metadata: Metadata = {
     title: 'About the Central Florida Claymores RFC | Orlando Rugby',
@@ -13,19 +13,13 @@ export const metadata: Metadata = {
         'USA Rugby D3 Orlando',
     ],
     alternates: { canonical: '/about' },
-    openGraph: {
-        type: 'website',
+    ...socialMetadata({
         title: 'About the Central Florida Claymores RFC | Orlando Rugby',
-        description:
-            "The story of the Central Florida Claymores — Orlando's USA Rugby D3 club since 2018.",
+        description: "The story of the Central Florida Claymores — Orlando's USA Rugby D3 club since 2018.",
         url: '/about',
-        images: ogImage(),
-    },
-    twitter: {
-        card: 'summary_large_image',
-        title: 'About the Central Florida Claymores RFC',
-        description: "The story of Orlando's USA Rugby D3 club since 2018.",
-    },
+        type: 'website',
+        imagePath: '/share/about',
+    }),
 }
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {

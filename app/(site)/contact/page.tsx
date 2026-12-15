@@ -4,7 +4,7 @@ import { client } from '@/sanity/lib/client'
 import { teamPhotosQuery, type SanityTeamPhoto } from '@/sanity/lib/queries'
 import ContactForm from '@/components/contact-form'
 import TeamPhotoGrid from '@/components/team-photo-grid'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export const revalidate = 3600
@@ -15,12 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
         title: 'Contact the Orlando Claymores RFC — Rugby Near Me in Orlando',
         description: `Looking for rugby near you in Orlando or Central Florida? Contact the Claymores RFC. Practices every ${s.weekday} at ${s.venueName}. No experience required.`,
         alternates: { canonical: '/contact' },
-        openGraph: {
+        ...socialMetadata({
             title: 'Contact the Orlando Claymores RFC | Rugby Near Me',
             description: `Reach out to join Orlando's USA Rugby D3 club. Practices every ${s.weekday} at ${s.venueName}.`,
             url: '/contact',
-            images: ogImage(),
-        },
+            imagePath: '/share/contact',
+        }),
     }
 }
 

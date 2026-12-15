@@ -1,13 +1,12 @@
 import { ImageResponse } from 'next/og'
+import type { Metadata } from 'next'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CSSProperties, ReactNode } from 'react'
 
 // Shared OG image template for the entire site.
 //
-// All opengraph-image.tsx files should call `brandedImageResponse(...)` so
-// every share card looks the same: dark gradient, vertical logo on the left,
-// Claymore display font for the headline, brand pink/blue accents.
+// Every share card includes the vertical club logo and Claymore display type.
 
 export const OG_SIZE = { width: 1200, height: 630 } as const
 export const OG_CONTENT_TYPE = 'image/png' as const
@@ -17,11 +16,17 @@ const BLUE = '#77c3ef'
 const BLUE_SOFT = '#a8c4d6'
 
 let _claymoreFont: Buffer | null = null
+let _bodyFont: Buffer | null = null
 function loadClaymoreFont(): Buffer {
     if (!_claymoreFont) {
         _claymoreFont = readFileSync(join(process.cwd(), 'public/fonts/VIKING-N.woff'))
     }
     return _claymoreFont
+}
+
+function loadBodyFont(): Buffer {
+    // Next ships this with ImageResponse. Custom font lists replace its defaults.
+    return _bodyFont ??= readFileSync(join(process.cwd(), 'node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf'))
 }
 
 let _verticalLogo: string | null = null
@@ -50,8 +55,7 @@ export type BrandedOGProps = {
     accent?: string
     /** Optional extra block rendered between subtitle and footer (e.g. score). */
     extra?: ReactNode
-    /** Hide the vertical logo (rare; use only for dense layouts like match cards). */
-    hideLogo?: boolean
+    photo?: string
 }
 
 const containerStyle: CSSProperties = {
@@ -61,16 +65,27 @@ const containerStyle: CSSProperties = {
     background: 'radial-gradient(ellipse 80% 60% at 50% 0%, #1a3a4a 0%, #0f2535 30%, #111111 70%)',
     color: '#fff',
     padding: '60px 70px',
-    fontFamily: 'sans-serif',
+    fontFamily: 'Geist',
 }
 
-function pickTitleSize(title: string): number {
+function pickTitleSize(title: string, hasPhoto: boolean): number {
     const len = title.length
-    if (len > 56) return 64
-    if (len > 40) return 80
-    if (len > 26) return 100
-    if (len > 16) return 120
-    return 140
+    if (hasPhoto) {
+        if (len > 45) return 48
+        if (len > 24) return 56
+        return 70
+    }
+    if (len > 56) return 58
+    if (len > 40) return 70
+    if (len > 26) return 82
+    return 96
+}
+
+function shortenText(value: string | undefined, limit: number) {
+    const text = value?.replace(/\s+/g, ' ').trim()
+    if (!text || text.length <= limit) return text
+    const wordBoundary = text.lastIndexOf(' ', limit)
+    return text.slice(0, wordBoundary > 0 ? wordBoundary : limit) + '…'
 }
 
 function brandedJsx(props: BrandedOGProps) {
@@ -83,28 +98,27 @@ function brandedJsx(props: BrandedOGProps) {
         badge,
         accent = PINK,
         extra,
-        hideLogo = false,
+        photo,
     } = props
-    const logoSrc = hideLogo ? null : loadVerticalLogoDataUri()
-    const titleSize = pickTitleSize(title)
+    const headline = shortenText(title, photo ? 66 : 80) || 'Claymores RFC'
+    const titleSize = pickTitleSize(headline, !!photo)
+    const subtitleText = shortenText(subtitle, photo ? 100 : 130)
 
     return (
         <div style={containerStyle}>
-            {logoSrc && (
                 <div
                     style={{
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'center',
                         alignItems: 'center',
-                        marginRight: 56,
+                        marginRight: photo ? 30 : 56,
                         flexShrink: 0,
                     }}
                 >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={logoSrc} width={210} height={290} alt="" />
+                    <img src={loadVerticalLogoDataUri()} width={photo ? 150 : 210} height={photo ? 207 : 290} alt="" />
                 </div>
-            )}
 
             <div
                 style={{
@@ -127,7 +141,7 @@ function brandedJsx(props: BrandedOGProps) {
                         style={{
                             display: 'flex',
                             fontSize: 18,
-                            letterSpacing: 6,
+                            letterSpacing: photo ? 3 : 5,
                             textTransform: 'uppercase',
                             color: accent,
                             fontWeight: 700,
@@ -168,14 +182,14 @@ function brandedJsx(props: BrandedOGProps) {
                             lineHeight: 0.95,
                             fontWeight: 400,
                             letterSpacing: 1,
-                            fontFamily: 'Claymore, sans-serif',
+                            fontFamily: 'Claymore, Geist',
                             color: '#fff',
                             textTransform: 'uppercase',
                         }}
                     >
-                        {title}
+                        {headline}
                     </div>
-                    {subtitle && (
+                    {subtitleText && (
                         <div
                             style={{
                                 display: 'flex',
@@ -185,7 +199,7 @@ function brandedJsx(props: BrandedOGProps) {
                                 maxWidth: 820,
                             }}
                         >
-                            {subtitle}
+                            {subtitleText}
                         </div>
                     )}
                     {extra && <div style={{ display: 'flex' }}>{extra}</div>}
@@ -200,59 +214,87 @@ function brandedJsx(props: BrandedOGProps) {
                     }}
                 >
                     <span>{footerLeft}</span>
-                    <span>{footerRight}</span>
+                    {!photo && <span>{footerRight}</span>}
                 </div>
             </div>
+            {photo && (
+                <div style={{ display: 'flex', alignItems: 'center', marginLeft: 28, flexShrink: 0 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo} width={310} height={310} alt="" style={{ borderRadius: 18 }} />
+                </div>
+            )}
         </div>
     )
+}
+
+export async function brandedPhotoResponse(props: BrandedOGProps, photoUrl?: string | null) {
+    if (photoUrl) {
+        try {
+            const url = new URL(photoUrl)
+            if (url.origin === 'https://cdn.sanity.io' && url.pathname.startsWith('/images/')) {
+                url.search = new URLSearchParams({ w: '620', h: '620', fit: 'crop', fm: 'jpg', q: '82' }).toString()
+                const response = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(3500) })
+                if (response.ok && response.headers.get('content-type')?.startsWith('image/jpeg')) {
+                    const photo = Buffer.from(await response.arrayBuffer()).toString('base64')
+                    return brandedImageResponse({ ...props, photo: `data:image/jpeg;base64,${photo}` })
+                }
+            }
+        } catch {
+            // Continue with the club logo and text if a cover image is unavailable.
+        }
+    }
+    return brandedImageResponse(props)
 }
 
 export function brandedImageResponse(
     props: BrandedOGProps,
     opts?: { size?: { width: number; height: number } }
 ): ImageResponse {
-    const font = loadClaymoreFont()
     const size = opts?.size ?? OG_SIZE
     return new ImageResponse(brandedJsx(props), {
         ...size,
+        headers: { 'Cache-Control': 'public, max-age=300' },
         fonts: [
             {
                 name: 'Claymore',
-                data: font,
+                data: loadClaymoreFont(),
                 weight: 400,
                 style: 'normal',
             },
+            { name: 'Geist', data: loadBodyFont(), weight: 400, style: 'normal' },
         ],
     })
 }
 
-// Convenience so callers can re-export the standard Next.js metadata fields
-// without restating the same constants in every opengraph-image file.
-export const ogMeta = {
-    size: OG_SIZE,
-    contentType: OG_CONTENT_TYPE,
-}
-
-// Build the `openGraph.images` / `twitter.images` value that points at a
-// branded OG image. Pass the route path (without trailing slash) to use that
-// route's local opengraph-image; pass nothing to use the site-wide default.
-//
-// Examples:
-//   ogImage()                                       → /opengraph-image
-//   ogImage('/team')                                → /team/opengraph-image (root default bubbles up)
-//   ogImage(`/fixtures/${slug}`)                    → per-match generated card
-//
-// We must reference the image explicitly because per-page openGraph metadata
-// shallow-overrides the parent's images, so the file-convention auto-injection
-// does not survive page-level openGraph blocks.
-export function ogImage(routePath?: string) {
-    const url = routePath ? `${routePath}/opengraph-image` : '/opengraph-image'
-    return [
-        {
-            url,
-            width: OG_SIZE.width,
-            height: OG_SIZE.height,
-            alt: 'Central Florida Claymores RFC — Orlando Rugby',
+// Explicit image routes give crawlers a stable URL even inside a route group.
+export function socialMetadata({
+    title,
+    description,
+    url,
+    locale = 'en_US',
+    type = 'website',
+    imagePath,
+}: {
+    title: string
+    description: string
+    url: string
+    locale?: string | null
+    type?: 'website' | 'article'
+    imagePath?: string
+}): Pick<Metadata, 'openGraph' | 'twitter'> {
+    const pagePath = url === '/' ? '' : url
+    const images = [{
+        url: imagePath ?? `${pagePath}/opengraph-image`,
+        ...OG_SIZE,
+        type: OG_CONTENT_TYPE,
+        alt: `${title} · Claymores RFC crest`,
+    }]
+    return {
+        openGraph: {
+            title, description, url, images, type,
+            locale: locale ?? undefined,
+            siteName: 'Central Florida Claymores RFC',
         },
-    ]
+        twitter: { card: 'summary_large_image', title, description, images },
+    }
 }

@@ -1,12 +1,10 @@
 import { getCity } from '@/lib/cities'
-import { brandedImageResponse, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/og'
+import { brandedImageResponse } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
-export const alt = 'Rugby near you in Central Florida'
-export const size = OG_SIZE
-export const contentType = OG_CONTENT_TYPE
+export const revalidate = 3600
 
-export default async function Image({ params }: { params: Promise<{ city: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ city: string }> }) {
     const { city: citySlug } = await params
     const city = getCity(citySlug)
     const schedule = await getPracticeSchedule()

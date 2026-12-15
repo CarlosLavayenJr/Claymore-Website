@@ -1,11 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { socialMetadata } from '@/lib/og'
+
+const title = 'Privacy Policy'
+const description = 'How the Central Florida Claymores RFC, an Orlando rugby club, collects and uses information on claymoresrfc.com, in the Claymores RFC app, and in its club operations app.'
 
 export const metadata: Metadata = {
-    title: 'Privacy Policy',
-    description:
-        'How the Central Florida Claymores RFC, an Orlando rugby club, collects and uses information on claymoresrfc.com, in the Claymores RFC app, and in its club operations app.',
+    title,
+    description,
     alternates: { canonical: '/privacy' },
+    ...socialMetadata({ title, description, url: '/privacy', imagePath: '/share/privacy' }),
 }
 
 const sections = [

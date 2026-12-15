@@ -1,3 +1,4 @@
+import { socialMetadata } from '@/lib/og'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Globe2 } from 'lucide-react'
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
     title: 'International Rugby Community in Orlando',
     description: 'Meet the Central Florida Claymores, an Orlando rugby club with players from around the world.',
     alternates: { canonical: '/claymores' },
-    openGraph: {
+    ...socialMetadata({
+        title: 'International Rugby Community in Orlando',
+        description: 'Meet the Central Florida Claymores, an Orlando rugby club with players from around the world.',
         url: '/claymores',
-        images: [{ url: internationalClubPhoto.url, alt: internationalClubPhoto.alt }],
-    },
+        imagePath: '/share/claymores',
+    }),
 }
 
 export default function InternationalClubPage() {
