@@ -227,3 +227,16 @@ export const countryPhotoLabels: Partial<Record<string, Labels>> = {
         'Photo gallery': 'Galeria de fotos',
     },
 }
+
+/**
+ * hreflang alternates for the international pages: each country page under its
+ * language, and the English hub as x-default. Google reads hreflang regions as
+ * ISO 3166 country codes only, so "es-419" (Latin America) is listed as "es".
+ */
+export function internationalAlternates(): Record<string, string> {
+    const hreflang = (language: string) => (/^[a-z]{2}-\d{3}$/i.test(language) ? language.slice(0, 2) : language)
+    return {
+        ...Object.fromEntries(countries.map(({ slug, language }) => [hreflang(language), `/claymores/${slug}`])),
+        'x-default': '/claymores',
+    }
+}
