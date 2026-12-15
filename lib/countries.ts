@@ -9,22 +9,27 @@ function clubPhoto(id: string, width: number, height: number, alt: string) {
     }
 }
 
+// Flag PNGs are from Flagpedia's Flagcdn. Keep their native proportions.
+function flag(slug: string, name: string, height: number) {
+    return { src: `/assets/flags/${slug}.png`, name, width: 160, height }
+}
+
 export const countries = [
     {
-        slug: 'scotland',
-        country: 'Scotland',
-        language: 'en',
+        slug: 'uk',
+        country: 'United Kingdom',
+        language: 'en-GB',
         languageName: 'English',
-        flag: { src: '/assets/flags/scotland.png', width: 160, height: 96 },
+        flags: [flag('uk', 'United Kingdom', 80), flag('scotland', 'Scotland', 96)],
         openPhoto: 'Open photo',
         ogLocale: 'en_GB',
-        title: 'Find your rugby home in Orlando',
-        description: 'From Scotland to Central Florida, find a rugby club to call home with the Claymores. New and experienced players are welcome.',
-        intro: 'Moved from Scotland and missing club rugby? Come meet the Central Florida Claymores.',
-        storyTitle: 'A club you can call home',
+        title: 'From the UK to Orlando rugby',
+        description: 'Find a rugby club in Orlando after moving from the UK. Meet the Central Florida Claymores and discover founder Jamie Moncur’s Scottish rugby roots.',
+        intro: 'Missing your old rugby club after a move across the Atlantic? Come meet the Central Florida Claymores in Orlando.',
+        storyTitle: 'From Edinburgh to the Claymores',
         story: [
-            'Our players come from all over the world. Some grew up with rugby, others first picked up a ball in Florida. Whatever language you speak, you’ll find teammates who’ll help you settle in and make you feel part of the club.',
-            'Come to training, join us on the touchline, or stay for the post-match social. Whether you’re looking to play again or just meet people through rugby, there’s a place for you with the Claymores.',
+            'Our founder, Jamie Moncur, played ten years of schoolboy rugby in Edinburgh, Scotland. He went on to coach in the Netherlands and the United States, then returned to coaching with Orlando Rugby in 2016. Two years later he founded the Claymores.',
+            'If Saturday rugby was part of your life back home, you’ll feel at home here. Come to a session and meet the squad, or join us on the touchline. There’s a place for newcomers too, even if you’ve never played.',
         ],
         visitTitle: 'Come to a training session',
         visit: 'See how to get started and where the club trains. You can also come down on match day and meet us from the touchline.',
@@ -36,7 +41,7 @@ export const countries = [
         photos: [
             clubPhoto('5617bc38b39a64fcd12f749f38ee64ed427faf8c', 1290, 834, 'Claymores players making a tackle in a rugby match'),
             clubPhoto('879bdbe27b4ffee9c27cb05ab27022a0c46696df', 2048, 1365, 'Claymores players walking across the pitch with a referee'),
-            clubPhoto('2fcee478919f86c83c7f86d817bd52ca2d0023fd', 1024, 768, 'Claymores players posing together after a match'),
+            { _id: 'jamie-moncur', url: '/assets/coach.jpeg', aspectRatio: 1, alt: 'Claymores founder Jamie Moncur' },
         ],
     },
     {
@@ -44,7 +49,7 @@ export const countries = [
         country: 'Brasil',
         language: 'pt-BR',
         languageName: 'Português',
-        flag: { src: '/assets/flags/brazil.png', width: 160, height: 112 },
+        flags: [flag('brazil', 'Brasil', 112)],
         openPhoto: 'Abrir foto',
         ogLocale: 'pt_BR',
         title: 'Seu clube de rugby em Orlando',
@@ -69,19 +74,25 @@ export const countries = [
         ],
     },
     {
-        slug: 'mexico',
-        country: 'México',
-        language: 'es-MX',
+        slug: 'latam',
+        country: 'Latinoamérica',
+        language: 'es-419',
         languageName: 'Español',
-        flag: { src: '/assets/flags/mexico.png', width: 160, height: 91 },
+        flags: [
+            flag('mexico', 'México', 91),
+            flag('argentina', 'Argentina', 100),
+            flag('colombia', 'Colombia', 107),
+            flag('ecuador', 'Ecuador', 107),
+            flag('uruguay', 'Uruguay', 107),
+            flag('chile', 'Chile', 107),
+        ],
         openPhoto: 'Abrir foto',
-        ogLocale: 'es_MX',
         title: 'Juega rugby en Orlando',
-        description: '¿Vienes de México o buscas un club de rugby en Orlando? Conoce a los Central Florida Claymores, consulta los partidos y ven a entrenar.',
-        intro: 'Si vienes de México y buscas dónde jugar rugby en Orlando, ven a conocer a los Claymores.',
+        description: 'Conoce a los Central Florida Claymores, un club de rugby en Orlando para jugadores de toda Latinoamérica. Consulta el calendario y ven a entrenar.',
+        intro: 'Si vienes de Latinoamérica y buscas dónde jugar rugby en Orlando, ven a conocer a los Claymores. Puedes llegar hablando español.',
         storyTitle: 'Tu primer entrenamiento con los Claymores',
         story: [
-            'En el club hay jugadores de muchas partes del mundo. Puedes venir hablando español y con cualquier nivel de experiencia. Si nunca has jugado, te ayudamos a aprender lo básico. Si ya jugabas en México, ven a entrenar con nosotros.',
+            'En el club hay jugadores de muchas partes del mundo. Puedes venir hablando español y con cualquier nivel de experiencia. Si nunca has jugado, te ayudamos a aprender lo básico. Si ya jugabas en tu país, sigue jugando con nosotros en la Florida Central.',
             'En la cancha nos apoyamos como equipo, y fuera de ella nos juntamos después de los partidos. Si prefieres conocernos antes de entrenar, consulta el calendario y acompáñanos en un partido en Orlando.',
         ],
         visitTitle: 'Ven a ver un partido',
@@ -97,9 +108,122 @@ export const countries = [
             clubPhoto('e167e4e7932d116b7c5d0cc3dd942bf9c331300f', 5712, 4284, 'Los Claymores celebran juntos bajo los postes de rugby'),
         ],
     },
+    {
+        slug: 'france',
+        country: 'France',
+        language: 'fr-FR',
+        languageName: 'Français',
+        flags: [flag('france', 'France', 107)],
+        openPhoto: 'Ouvrir la photo',
+        ogLocale: 'fr_FR',
+        title: 'Jouer au rugby à Orlando',
+        description: 'Vous venez de France et cherchez un club de rugby à Orlando ? Découvrez les Central Florida Claymores et venez à un entraînement.',
+        intro: 'Envie de retrouver le rugby de club en Floride ? Les Central Florida Claymores vous accueillent à Orlando.',
+        storyTitle: 'Retrouver le terrain après un déménagement',
+        story: [
+            'Si le rugby faisait partie de vos week-ends en France, venez retrouver le plaisir de jouer en équipe. Vous pouvez venir à un entraînement même si vous débutez ou si vous n’êtes pas encore à l’aise en anglais.',
+            'Les Claymores réunissent des joueurs venus de plusieurs pays. Vous pouvez aussi commencer par assister à un match à domicile et venir discuter avec nous après le coup de sifflet final.',
+        ],
+        visitTitle: 'Rencontrer les Claymores',
+        visit: 'Consultez le calendrier pour trouver le prochain match à domicile, son horaire et le terrain.',
+        join: 'Venir à un entraînement',
+        fixtures: 'Voir les prochains matchs',
+        gallery: 'Les Claymores sur le terrain',
+        hub: 'Club international',
+        hero: clubPhoto('d708455abdf432fc8f3266d1fb310bc54cd95141', 2048, 1365, 'Joueurs des Claymores qui applaudissent en traversant le terrain'),
+        photos: [
+            clubPhoto('8daf9e1d2ad95941ff4de8ad4e85b36528565514', 3024, 4032, 'Une mêlée des Claymores pendant un match'),
+            clubPhoto('5617bc38b39a64fcd12f749f38ee64ed427faf8c', 1290, 834, 'Les Claymores réalisent un plaquage en match'),
+            clubPhoto('ab9dbc92269a58157620c62eceaceb7bd83eb3e4', 1600, 1200, 'Les Claymores se rassemblent sur le terrain'),
+        ],
+    },
+    {
+        slug: 'south-africa',
+        country: 'South Africa',
+        language: 'en-ZA',
+        languageName: 'English',
+        flags: [flag('south-africa', 'South Africa', 107)],
+        openPhoto: 'Open photo',
+        ogLocale: 'en_ZA',
+        title: 'From South Africa to rugby in Orlando',
+        description: 'Looking for a rugby club after moving from South Africa? Find your next team with the Central Florida Claymores in Orlando.',
+        intro: 'If you’ve moved from South Africa and miss a Saturday on the touchline, come watch or play rugby with the Claymores in Orlando.',
+        storyTitle: 'Find your place on match day',
+        story: [
+            'Whether you played at school, for a club, or mainly watched from the stands, you’re welcome at the Claymores. Tell us what you’ve played when you come to training and we’ll help you get involved.',
+            'If you’d like to meet the team first, pick a home fixture and introduce yourself after the match. The post-match social is a good place to get to know the club and the people you’ll be training with.',
+        ],
+        visitTitle: 'Start with a home fixture',
+        visit: 'Check the latest kick-off and venue on the fixture listing before heading to the pitch.',
+        join: 'Come to training',
+        fixtures: 'See upcoming fixtures',
+        gallery: 'Match day with the Claymores',
+        hub: 'International club',
+        hero: clubPhoto('b1c6d3b404de44fcbbb4789cc209c383adab53c7', 2048, 1365, 'Claymores players in black shirts posing beneath the rugby posts'),
+        photos: [
+            clubPhoto('69827d630bb075ae244265f6548b39eb4285683f', 1551, 1034, 'A Claymores player preparing to catch the ball'),
+            clubPhoto('879bdbe27b4ffee9c27cb05ab27022a0c46696df', 2048, 1365, 'Claymores players crossing the pitch with a referee'),
+            clubPhoto('2fcee478919f86c83c7f86d817bd52ca2d0023fd', 1024, 768, 'Claymores players together after a match'),
+        ],
+    },
+    {
+        slug: 'new-zealand',
+        country: 'New Zealand',
+        language: 'en-NZ',
+        languageName: 'English',
+        flags: [flag('new-zealand', 'New Zealand', 80)],
+        openPhoto: 'Open photo',
+        ogLocale: 'en_NZ',
+        title: 'Find your next rugby club in Orlando',
+        description: 'From New Zealand to Central Florida, meet the Claymores and get back into club rugby in Orlando.',
+        intro: 'Moved from Aotearoa New Zealand to Florida? Pull your boots back out and come meet the Claymores.',
+        storyTitle: 'Bring your boots back out',
+        story: [
+            'You might have played through school, helped out at a local club, or taken a few seasons off. Training is an easy way to meet the squad and see where you fit into club rugby in Central Florida.',
+            'Come along to a session and let us know your experience and what you’d like to play. If you’re new to the game, we’ll help you get started with players who’ve learned rugby in plenty of different places.',
+        ],
+        visitTitle: 'Plan your first training session',
+        visit: 'Check where the club trains and what to bring. You can also see our next match if you’d rather watch first.',
+        join: 'Come to training',
+        fixtures: 'See upcoming matches',
+        gallery: 'The Claymores in Orlando',
+        hub: 'International club',
+        hero: clubPhoto('ab9dbc92269a58157620c62eceaceb7bd83eb3e4', 1600, 1200, 'Claymores players in blue jerseys gathered in a huddle'),
+        photos: [
+            clubPhoto('5617bc38b39a64fcd12f749f38ee64ed427faf8c', 1290, 834, 'Claymores players tackling during a rugby match'),
+            clubPhoto('57ef6a2603bf79715a1d21f37757fc38a9c6024e', 1551, 1034, 'Claymores teammates gathering before a match'),
+            clubPhoto('e167e4e7932d116b7c5d0cc3dd942bf9c331300f', 5712, 4284, 'Claymores players celebrating together beneath the rugby posts'),
+        ],
+    },
 ]
 
 export const internationalClubPhoto = clubPhoto(
     'ab9dbc92269a58157620c62eceaceb7bd83eb3e4', 1600, 1200,
     'Central Florida Claymores players in blue jerseys gathered in a huddle on the pitch',
 )
+import type { Labels } from 'yet-another-react-lightbox'
+
+
+export const countryPhotoLabels: Partial<Record<string, Labels>> = {
+    'es-419': {
+        Close: 'Cerrar',
+        Previous: 'Foto anterior',
+        Next: 'Siguiente foto',
+        Lightbox: 'Visor de fotos',
+        'Photo gallery': 'Galería de fotos',
+    },
+    'fr-FR': {
+        Close: 'Fermer',
+        Previous: 'Photo précédente',
+        Next: 'Photo suivante',
+        Lightbox: 'Visionneuse de photos',
+        'Photo gallery': 'Galerie de photos',
+    },
+    'pt-BR': {
+        Close: 'Fechar',
+        Previous: 'Foto anterior',
+        Next: 'Próxima foto',
+        Lightbox: 'Visualizador de fotos',
+        'Photo gallery': 'Galeria de fotos',
+    },
+}

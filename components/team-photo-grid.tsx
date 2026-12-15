@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { Maximize2 } from 'lucide-react'
+import type { Labels } from 'yet-another-react-lightbox'
 import Lightbox from '@/components/Lightbox'
 import type { SanityTeamPhoto } from '@/sanity/lib/queries'
 
@@ -12,10 +13,11 @@ interface Props {
     shuffle?: boolean
     featured?: boolean
     openPhotoLabel?: string
+    lightboxLabels?: Labels
 }
 
 export default function TeamPhotoGrid({
-    photos, count = 4, shuffle = true, featured = false, openPhotoLabel = 'Open photo',
+    photos, count = 4, shuffle = true, featured = false, openPhotoLabel = 'Open photo', lightboxLabels,
 }: Props) {
     const [shuffled, setShuffled] = useState<Props['photos']>([])
 
@@ -74,6 +76,7 @@ export default function TeamPhotoGrid({
             <Lightbox
                 images={urls}
                 altTexts={displayed.map(photo => photo.alt ?? 'Central Florida Claymores RFC')}
+                labels={lightboxLabels}
                 index={activeIndex}
                 onClose={() => setActiveIndex(-1)}
             />

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Globe2 } from 'lucide-react'
 import TeamPhotoGrid from '@/components/team-photo-grid'
 import { Button } from '@/components/ui/button'
 import { countries, internationalClubPhoto } from '@/lib/countries'
@@ -33,14 +33,16 @@ export default function InternationalClubPage() {
                         <Link href="/join">Come to training</Link>
                     </Button>
 
-                    <nav aria-label="Explore by country" className="mt-8">
-                        <h2 className="mb-3 font-claymore text-2xl">Explore by country</h2>
+                    <nav aria-labelledby="country-directory" className="mt-8">
+                        <h2 id="country-directory" className="mb-3 font-claymore text-2xl">Explore by country or region</h2>
                         <ul className="divide-y divide-[#EAEAEA] rounded-lg border border-[#EAEAEA]">
                             {countries.map(country => (
                                 <li key={country.slug}>
                                     <Link href={`/claymores/${country.slug}`} lang={country.language}
                                         className="group flex min-h-16 items-center gap-3 rounded-md px-4 py-2 transition-colors hover:bg-[#77c3ef]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0773a8]">
-                                        <CountryFlag flag={country.flag} />
+                                        {country.slug === 'latam'
+                                            ? <Globe2 aria-hidden="true" className="mx-2 h-6 w-6 shrink-0 text-[#555555]" />
+                                            : <CountryFlag flag={country.flags[0]} />}
                                         <span className="font-semibold group-hover:underline">{country.country}</span>
                                         <span className="ml-auto text-sm text-[#555555]">{country.languageName}</span>
                                         <ArrowRight aria-hidden="true" size={18} className="shrink-0 text-[#555555]" />
