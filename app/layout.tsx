@@ -10,12 +10,6 @@ export const metadata: Metadata = {
         template: '%s | Central Florida Claymores | Orlando, FL',
     },
     description: "Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union since 2018. All skill levels welcome. Join us in Orlando.",
-    keywords: [
-        'Orlando rugby', 'Central Florida rugby', 'rugby club Orlando FL',
-        'join rugby Orlando', 'rugby tryouts Orlando', 'Orlando rugby D3',
-        'USA Rugby D3 Orlando', 'Florida Rugby Union', 'Central Florida Claymores',
-        'rugby near Orlando', 'Orlando rugby club',
-    ],
     openGraph: {
         type: 'website',
         locale: 'en_US',
