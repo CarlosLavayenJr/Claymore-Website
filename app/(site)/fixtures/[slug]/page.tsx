@@ -76,7 +76,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const home = isHomeMatch(match)
     const date = formatMatchDateLong(match.date)
     const outcome = matchOutcome(match)
-    const score = match.status === 'played' ? ` ${match.homeScore}–${match.awayScore}` : ''
+    const { ours, theirs } = claymoresScore(match)
+    const score = match.status === 'played' ? ` ${ours}–${theirs}` : ''
     const titleVerb =
         outcome === 'win'
             ? 'Claymores Defeat'
