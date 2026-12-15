@@ -11,6 +11,8 @@ const nextConfig = {
     },
     async redirects() {
         return [
+            { source: '/claymores/scotland', destination: '/claymores/uk', permanent: true },
+            { source: '/claymores/mexico', destination: '/claymores/latam', permanent: true },
             {
                 source: '/results/:season(\\d{4})',
                 destination: '/standings/:season',
