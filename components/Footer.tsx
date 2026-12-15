@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { FaFacebook, FaInstagram } from 'react-icons/fa'
+import AppStoreBadge from '@/components/app-store-badge'
 import { features } from '@/lib/features'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
@@ -37,19 +38,7 @@ const Footer = async () => {
                                 <FaInstagram size={20} />
                             </a>
                         </div>
-                        <a
-                            href="https://apps.apple.com/us/app/claymores-rfc/id6838888248"
-                            className="self-start rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77c3ef]"
-                        >
-                            <Image
-                                src="/assets/app-store-badge.svg"
-                                alt="Download Claymores RFC on the App Store"
-                                width={120}
-                                height={40}
-                                className="h-10 w-auto"
-                                unoptimized
-                            />
-                        </a>
+                        <AppStoreBadge inFooter />
                     </div>
 
                     {/* Quick Links */}
@@ -60,6 +49,7 @@ const Footer = async () => {
                                 { href: '/', label: 'Home' },
                                 { href: '/about', label: 'About' },
                                 { href: '/claymores', label: 'International Club' },
+                                { href: '/app', label: 'iPhone App' },
                                 { href: '/team', label: 'Team' },
                                 ...(features.coaches ? [{ href: '/coaches', label: 'Coaches' }] : []),
                                 { href: '/fixtures', label: 'Fixtures' },
