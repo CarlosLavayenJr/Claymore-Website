@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPlayers } from '@/lib/claymores-api'
@@ -11,7 +12,7 @@ export const revalidate = 0
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getPracticeSchedule()
     return {
-        title: 'Orlando Rugby Players | Central Florida Claymores RFC Roster',
+        title: pageTitle('Orlando Rugby Players | Central Florida Claymores RFC Roster'),
         description: `Meet the players of the Central Florida Claymores RFC — Orlando's USA Rugby D3 club. Forwards, backs, and everyone in between. Join us ${s.weekday}s.`,
         alternates: { canonical: '/team' },
         ...socialMetadata({

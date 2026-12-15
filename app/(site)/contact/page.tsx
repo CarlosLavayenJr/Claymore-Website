@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { client } from '@/sanity/lib/client'
@@ -12,7 +13,7 @@ export const revalidate = 3600
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getPracticeSchedule()
     return {
-        title: 'Contact the Orlando Claymores RFC — Rugby Near Me in Orlando',
+        title: pageTitle('Contact the Orlando Claymores RFC — Rugby Near Me in Orlando'),
         description: `Looking for rugby near you in Orlando or Central Florida? Contact the Claymores RFC. Practices every ${s.weekday} at ${s.venueName}. No experience required.`,
         alternates: { canonical: '/contact' },
         ...socialMetadata({

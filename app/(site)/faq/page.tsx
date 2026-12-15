@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import JsonLd from '@/components/json-ld'
 import { socialMetadata } from '@/lib/og'
@@ -6,7 +7,7 @@ import { getPracticeSchedule, type PracticeSchedule } from '@/lib/practice-sched
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getPracticeSchedule()
     return {
-        title: 'Orlando Rugby FAQ — Joining the Claymores',
+        title: pageTitle('Orlando Rugby FAQ — Joining the Claymores'),
         description: `FAQ about joining the Central Florida Claymores RFC in Orlando, FL. Practice schedule, costs, experience needed, USA Rugby D3 season info, and more. Join us ${s.weekday}s.`,
         alternates: { canonical: '/faq' },
         ...socialMetadata({

@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getMatches, getTeams, getSeasonDivisions } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -13,7 +14,7 @@ import { buildDivisionsBySeason } from '@/lib/divisions'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-    title: 'Match Results & History | Central Florida Claymores RFC',
+    title: pageTitle('Match Results & History | Central Florida Claymores RFC'),
     description: 'Full match history and results for the Central Florida Claymores RFC — Orlando rugby. Scores, standings, and season records.',
     alternates: { canonical: '/results' },
     ...socialMetadata({

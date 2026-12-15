@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getFestivalForSlug, getMatches, getMatchForSlug, getPublicClubEvents, getTeams } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         const event = await getFestivalForSlug(slug)
         if (!event) return {}
         return {
-            title: `${event.title} — ${formatMatchDateLong(event.startDate)} | Orlando Rugby`,
+            title: pageTitle(`${event.title} — ${formatMatchDateLong(event.startDate)} | Orlando Rugby`),
             description: `${event.title}: Central Florida Claymores event details. ${event.venue ?? ''}`,
             alternates: { canonical: `/fixtures/${slug}` },
             ...socialMetadata({
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         if (festival) return { alternates: { canonical: `/fixtures/${festivalSlug(festival)}` } }
         const title = `${clubEventName(match)} — ${formatMatchDateLong(match.date)}`
         return {
-            title: `${title} | Orlando Rugby`,
+            title: pageTitle(`${title} | Orlando Rugby`),
             description: autoMatchSummary(match).slice(0, 200),
             alternates: { canonical: `/fixtures/${slug}` },
             ...socialMetadata({
@@ -90,7 +91,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         ? `${titleVerb} ${opp}${score} — ${date}`
         : `Claymores vs ${opp} — ${date} (${home ? 'Home' : 'Away'})`
     return {
-        title: `${baseTitle} | Orlando Rugby`,
+        title: pageTitle(`${baseTitle} | Orlando Rugby`),
         description: autoMatchSummary(match).slice(0, 200),
         alternates: { canonical: `/fixtures/${slug}` },
         ...socialMetadata({

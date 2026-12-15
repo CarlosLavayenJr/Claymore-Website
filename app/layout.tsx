@@ -7,7 +7,8 @@ export const metadata: Metadata = {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.claymoresrfc.com'),
     title: {
         default: 'Central Florida Claymores RFC | Orlando Rugby Club | USA Rugby D3',
-        template: '%s | Central Florida Claymores | Orlando, FL',
+        // Pages that already name the club skip this via pageTitle() in lib/seo.
+        template: '%s | Central Florida Claymores RFC',
     },
     description: "Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union since 2018. All skill levels welcome. Join us in Orlando.",
     keywords: [
