@@ -37,6 +37,19 @@ const Footer = async () => {
                                 <FaInstagram size={20} />
                             </a>
                         </div>
+                        <a
+                            href="https://apps.apple.com/us/app/claymores-rfc/id6838888248"
+                            className="self-start rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77c3ef]"
+                        >
+                            <Image
+                                src="/assets/app-store-badge.svg"
+                                alt="Download Claymores RFC on the App Store"
+                                width={120}
+                                height={40}
+                                className="h-10 w-auto"
+                                unoptimized
+                            />
+                        </a>
                     </div>
 
                     {/* Quick Links */}
@@ -103,6 +116,7 @@ const Footer = async () => {
                 <div className="mt-10 pt-6 border-t border-gray-700/50 text-center text-xs text-gray-600 space-y-1">
                     <p>Central Florida Claymores RFC — {schedule.venueName}, {schedule.venueAddress} — claymoresrfc@gmail.com</p>
                     <p>&copy; {new Date().getFullYear()} Central Florida Claymores RFC. All rights reserved.</p>
+                    <p>Apple and the Apple logo are trademarks of Apple Inc. App Store is a service mark of Apple Inc.</p>
                 </div>
             </div>
         </footer>
