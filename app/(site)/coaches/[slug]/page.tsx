@@ -7,7 +7,7 @@ import JsonLd from '@/components/json-ld'
 import Breadcrumbs from '@/components/breadcrumbs'
 import { breadcrumbSchema, coachSchema } from '@/lib/seo'
 import { features } from '@/lib/features'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export const revalidate = 3600
@@ -33,12 +33,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         title: `${coach.name} — ${coach.role} | Central Florida Claymores RFC`,
         description,
         alternates: { canonical: `/coaches/${slug}` },
-        openGraph: {
+        ...socialMetadata({
             title: `${coach.name} — ${coach.role} | Central Florida Claymores RFC`,
             description,
             url: `/coaches/${slug}`,
-            images: coach.imageUrl ? [{ url: coach.imageUrl }] : ogImage(`/coaches/${slug}`),
-        },
+        }),
     }
 }
 

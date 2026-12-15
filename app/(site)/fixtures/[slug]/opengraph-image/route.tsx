@@ -1,29 +1,30 @@
-import { getMatches } from '@/lib/claymores-api'
-import { type SanityMatch } from '@/sanity/lib/queries'
+import { getFestivalForSlug, getMatchForSlug } from '@/lib/claymores-api'
 import {
     formatMatchDateLong,
+    claymoresScore,
     clubEventName,
     isClaymores,
     isClubEvent,
     matchOutcome,
-    matchSlug,
     opponentOf,
 } from '@/lib/seo'
-import { brandedImageResponse, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/og'
+import { brandedImageResponse, brandedPhotoResponse } from '@/lib/og'
 
-export const alt = 'Central Florida Claymores RFC match'
-export const size = OG_SIZE
-export const contentType = OG_CONTENT_TYPE
+export const revalidate = 3600
 
-export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params
-    const matches: SanityMatch[] = await getMatches()
-    const match = matches.find((m) => matchSlug(m) === slug)
+    const match = await getMatchForSlug(slug)
     if (!match) {
-        return brandedImageResponse({
-            title: 'Claymores Rugby',
-            subtitle: 'Orlando · Florida Rugby Union',
-        })
+        const event = await getFestivalForSlug(slug)
+        if (!event) return new Response(null, { status: 404 })
+
+        return brandedPhotoResponse({
+            eyebrow: event.eventType === 'festival' ? 'Rugby Festival' : 'Claymores Club Event',
+            title: event.title,
+            subtitle: [formatMatchDateLong(event.startDate), event.time, event.venue ?? event.address]
+                .filter(Boolean).join(' · '),
+        }, event.iconUrl)
     }
 
     if (isClubEvent(match)) {
@@ -52,7 +53,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             ? 'HOME'
             : 'AWAY'
 
-    const title = `${home ? 'CLAYMORES vs ' : '@ '}${opp.toUpperCase()}`
+    const title = `Claymores ${home ? 'vs' : 'at'} ${opp}`
+    const { ours, theirs } = claymoresScore(match)
 
     const score =
         match.status === 'played' ? (
@@ -60,23 +62,25 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                 style={{
                     display: 'flex',
                     gap: 28,
-                    fontSize: 90,
+                    fontSize: 68,
                     fontWeight: 900,
                     color: accent,
-                    fontFamily: 'sans-serif',
+                    fontFamily: 'Geist',
                     letterSpacing: -2,
                 }}
             >
-                <span>{match.homeScore}</span>
+                <span>{ours}</span>
                 <span style={{ color: '#555' }}>–</span>
-                <span>{match.awayScore}</span>
+                <span>{theirs}</span>
             </div>
         ) : null
 
     return brandedImageResponse({
         eyebrow: `Claymores · ${dateStr}`,
         title,
-        subtitle: match.competition ?? 'Florida Rugby Union',
+        subtitle: match.status === 'upcoming'
+            ? [match.kickoffTime, match.venue].filter(Boolean).join(' · ') || (match.competition ?? 'Florida Rugby Union')
+            : match.competition ?? 'Florida Rugby Union',
         badge,
         accent,
         extra: score,

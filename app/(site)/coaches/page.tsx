@@ -5,7 +5,7 @@ import { client } from '@/sanity/lib/client'
 import { coachesQuery, type SanityCoach } from '@/sanity/lib/queries'
 import Breadcrumbs from '@/components/breadcrumbs'
 import { features } from '@/lib/features'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export const revalidate = 3600
@@ -15,12 +15,12 @@ export const metadata: Metadata = {
     description:
         'Meet the coaches and staff of the Central Florida Claymores RFC — the people building Orlando rugby. Coaching credentials, backgrounds, and the brains behind the Claymores.',
     alternates: { canonical: '/coaches' },
-    openGraph: {
+    ...socialMetadata({
         title: 'Coaches & Staff | Central Florida Claymores RFC',
         description: 'Meet the people building Orlando rugby with the Central Florida Claymores RFC.',
         url: '/coaches',
-        images: ogImage(),
-    },
+        imagePath: '/share/coaches',
+    }),
 }
 
 export default async function CoachesPage() {

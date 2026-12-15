@@ -3,7 +3,7 @@ import Link from 'next/link'
 import JsonLd from '@/components/json-ld'
 import { organizationSchema } from '@/lib/schema'
 import { placeSchema } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,12 +12,12 @@ export async function generateMetadata(): Promise<Metadata> {
         title: 'Orlando Rugby Club Location — Where We Practice',
         description: `Find the Central Florida Claymores RFC practice location in Orlando, FL. We train every ${s.weekday} evening, ${s.time} in the Orlando area. All skill levels welcome.`,
         alternates: { canonical: '/location' },
-        openGraph: {
+        ...socialMetadata({
             title: 'Orlando Rugby Club Location | Central Florida Claymores',
             description: `Where the Central Florida Claymores RFC practice in Orlando, FL. ${s.weekday} evening, ${s.time}.`,
             url: '/location',
-            images: ogImage(),
-        },
+            imagePath: '/share/location',
+        }),
     }
 }
 

@@ -4,6 +4,7 @@ import { formatTime } from '@/lib/time-format'
 import { cache } from 'react'
 import { ApiUnavailableError, fetchApiJson, sportsDataSource, withSanityFallback } from '@/lib/claymores/data-source'
 import { matchSlug } from '@/lib/seo'
+import { festivalsQuery, festivalSlug } from '@/lib/festivals'
 import { client } from '@/sanity/lib/client'
 import {
     currentLeagueStandingsQuery,
@@ -28,6 +29,13 @@ import {
 } from '@/sanity/lib/queries'
 
 const baseUrl = process.env.CLAYMORES_API_BASE_URL?.trim().replace(/\/+$/, '')
+
+export const getPublicClubEvents = cache(() => client.fetch<SanityPractice[]>(festivalsQuery))
+
+export async function getFestivalForSlug(slug: string): Promise<SanityPractice | null> {
+    const events = await getPublicClubEvents()
+    return events.find(event => festivalSlug(event) === slug) ?? null
+}
 
 /**
  * True when public sports data reads the API (CLAYMORES_DATA_SOURCE=api plus

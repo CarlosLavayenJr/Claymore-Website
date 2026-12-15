@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { type SanityMatch, type SanityTeam } from '@/sanity/lib/queries'
 import Breadcrumbs from '@/components/breadcrumbs'
 import { isClaymores, isClubEvent } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -13,12 +13,12 @@ export const metadata: Metadata = {
     description:
         "Every team the Central Florida Claymores RFC have played in the Florida Rugby Union. Head-to-head records, match histories, and opponent profiles for Orlando rugby's D3 club.",
     alternates: { canonical: '/opponents' },
-    openGraph: {
+    ...socialMetadata({
         title: 'Florida Rugby Union Opponents | Central Florida Claymores RFC',
         description: 'Every Florida Rugby Union opponent the Claymores have played, with head-to-head records.',
         url: '/opponents',
-        images: ogImage(),
-    },
+        imagePath: '/share/opponents',
+    }),
 }
 
 interface OppRow {

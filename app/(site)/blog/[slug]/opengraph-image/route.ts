@@ -1,17 +1,15 @@
 import { client } from '@/sanity/lib/client'
 import { postBySlugQuery, type SanityPost } from '@/sanity/lib/queries'
-import { brandedImageResponse, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/og'
+import { brandedPhotoResponse } from '@/lib/og'
 
-export const alt = 'Central Florida Claymores RFC — News'
-export const size = OG_SIZE
-export const contentType = OG_CONTENT_TYPE
+export const revalidate = 3600
 
-export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params
     const post: SanityPost | null = await client.fetch(postBySlugQuery, { slug })
+    if (!post) return new Response(null, { status: 404 })
 
-    const title = post?.title ?? "Central Florida Claymores RFC"
-    const date = post?.publishedAt
+    const date = post.publishedAt
         ? new Date(post.publishedAt).toLocaleDateString('en-US', {
               month: 'long',
               day: 'numeric',
@@ -20,9 +18,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           })
         : null
 
-    return brandedImageResponse({
+    return brandedPhotoResponse({
         eyebrow: date ? `Claymores News · ${date}` : 'Claymores News',
-        title,
-        subtitle: post?.excerpt ?? 'Orlando Rugby News & Match Reports',
-    })
+        title: post.title,
+        subtitle: post.excerpt ?? 'Orlando Rugby News & Match Reports',
+    }, post.coverImageUrl)
 }

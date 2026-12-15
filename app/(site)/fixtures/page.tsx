@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { type SanityMatch, type SanityTeam, type SanityPractice } from '@/sanity/lib/queries'
 import FixturesSchedule from '@/components/fixtures-schedule'
 import { withoutFestivalDuplicates } from '@/lib/festivals'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -11,12 +11,12 @@ export const metadata: Metadata = {
     title: 'Fixtures & Schedule | Central Florida Claymores RFC',
     description: 'Full match schedule and results for the Central Florida Claymores RFC. Upcoming fixtures and past results for Orlando rugby.',
     alternates: { canonical: '/fixtures' },
-    openGraph: {
+    ...socialMetadata({
         title: 'Fixtures & Schedule | Central Florida Claymores | Orlando, FL',
         description: 'Fixtures and results for the Central Florida Claymores RFC — Orlando rugby.',
         url: '/fixtures',
-        images: ogImage(),
-    },
+        imagePath: '/share/fixtures',
+    }),
 }
 
 export default async function Fixtures() {

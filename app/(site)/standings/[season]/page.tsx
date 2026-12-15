@@ -17,7 +17,7 @@ import {
     matchSlug,
     seasonLabel,
 } from '@/lib/seo'
-import { ogImage } from '@/lib/og'
+import { socialMetadata } from '@/lib/og'
 
 export const revalidate = 3600
 
@@ -40,12 +40,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         title: `${label} Season Standings | Central Florida Claymores RFC | Orlando Rugby`,
         description: `Full ${label} season standings, match results, and fixtures for the Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union.`,
         alternates: { canonical: `/standings/${season}` },
-        openGraph: {
+        ...socialMetadata({
             title: `${label} Season Standings | Central Florida Claymores RFC`,
             description: `Florida Rugby Union standings and match-by-match results from the Claymores' ${label} season.`,
             url: `/standings/${season}`,
-            images: ogImage(`/standings/${season}`),
-        },
+        }),
     }
 }
 

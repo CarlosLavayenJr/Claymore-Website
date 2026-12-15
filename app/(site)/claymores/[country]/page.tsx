@@ -1,3 +1,4 @@
+import { socialMetadata } from '@/lib/og'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -27,13 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: `${country.title} | ${country.country}`,
         description: country.description,
         alternates: { canonical },
-        openGraph: {
+        ...socialMetadata({
             title: country.title,
             description: country.description,
-            locale: 'ogLocale' in country ? country.ogLocale : undefined,
             url: canonical,
-            images: [{ url: country.hero.url, alt: country.hero.alt }],
-        },
+            locale: 'ogLocale' in country ? country.ogLocale : null,
+        }),
     }
 }
 
