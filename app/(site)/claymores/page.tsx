@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { ArrowRight, Globe2 } from 'lucide-react'
 import TeamPhotoGrid from '@/components/team-photo-grid'
 import { Button } from '@/components/ui/button'
-import { countries, internationalClubPhoto } from '@/lib/countries'
+import { countries, internationalAlternates, internationalClubPhoto } from '@/lib/countries'
 import { CountryFlag } from './country-flag'
 
 export const metadata: Metadata = {
     title: 'International Rugby Community in Orlando',
     description: 'Meet the Central Florida Claymores, an Orlando rugby club with players from around the world.',
-    alternates: { canonical: '/claymores' },
+    alternates: { canonical: '/claymores', languages: internationalAlternates() },
     ...socialMetadata({
         title: 'International Rugby Community in Orlando',
         description: 'Meet the Central Florida Claymores, an Orlando rugby club with players from around the world.',
