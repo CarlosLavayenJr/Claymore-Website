@@ -2,6 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clubEventName, isClubEvent, matchLabel, orlandoDateTime } from './seo'
 
+test('titles that already name the club skip the layout suffix', async () => {
+    const { pageTitle } = await import('./seo')
+    assert.deepEqual(pageTitle('Rugby Near Kissimmee, FL | Central Florida Claymores RFC'), { absolute: 'Rugby Near Kissimmee, FL | Central Florida Claymores RFC' })
+    assert.equal(pageTitle('Privacy Policy'), 'Privacy Policy')
+})
+
 test('Claymores vs Claymores is a club event; real games are not', () => {
     assert.equal(isClubEvent({ homeTeam: 'Claymores', awayTeam: 'Claymores' }), true)
     assert.equal(isClubEvent({ homeTeam: 'Claymores', awayTeam: 'Lakeland (D3)' }), false)

@@ -1,10 +1,11 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 
 export const metadata: Metadata = {
-    title: 'Page Not Found | Central Florida Claymores RFC',
+    title: pageTitle('Page Not Found | Central Florida Claymores RFC'),
     description:
         "We couldn't find that page. Head back to the Central Florida Claymores RFC — Orlando's USA Rugby D3 club.",
     robots: { index: false, follow: false },

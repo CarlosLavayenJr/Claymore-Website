@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getMatches, getTeams } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -9,7 +10,7 @@ import { socialMetadata } from '@/lib/og'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-    title: 'Florida Rugby Union Opponents | Central Florida Claymores RFC',
+    title: pageTitle('Florida Rugby Union Opponents | Central Florida Claymores RFC'),
     description:
         "Every team the Central Florida Claymores RFC have played in the Florida Rugby Union. Head-to-head records, match histories, and opponent profiles for Orlando rugby's D3 club.",
     alternates: { canonical: '/opponents' },

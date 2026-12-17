@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { socialMetadata } from '@/lib/og'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -33,7 +34,7 @@ const photos = [
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-    title: 'Donate to the Central Florida Claymores',
+    title: pageTitle('Donate to the Central Florida Claymores'),
     description: 'Support the Central Florida Claymores Rugby Football Club in Orlando with a donation via Zelle.',
     alternates: { canonical: '/donate' },
     ...socialMetadata({

@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { client } from '@/sanity/lib/client'
@@ -7,7 +8,7 @@ import { socialMetadata } from '@/lib/og'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-    title: 'News & Updates | Central Florida Claymores RFC',
+    title: pageTitle('News & Updates | Central Florida Claymores RFC'),
     description: 'Latest news, match recaps, and season updates from the Central Florida Claymores RFC — Orlando\'s USA Rugby D3 club.',
     alternates: {
         canonical: '/blog',

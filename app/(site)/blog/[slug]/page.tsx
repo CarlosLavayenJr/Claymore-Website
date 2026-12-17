@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const post: SanityPost | null = await client.fetch(postBySlugQuery, { slug })
     if (!post) return {}
     return {
-        title: `${post.title} | Central Florida Claymores RFC`,
+        title: pageTitle(`${post.title} | Central Florida Claymores RFC`),
         description: post.excerpt ?? `${post.title} — Central Florida Claymores RFC Orlando rugby news.`,
         alternates: {
             canonical: `/blog/${slug}`,

@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getPlayerForSlug, getPlayers } from '@/lib/claymores-api'
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const description = player.description
         || `${player.name} plays ${player.position} for the Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union.`
     return {
-        title: `${player.name} | Orlando Rugby | Central Florida Claymores RFC`,
+        title: pageTitle(`${player.name} | Orlando Rugby | Central Florida Claymores RFC`),
         description,
         alternates: { canonical: `/team/${slug}` },
         ...socialMetadata({
