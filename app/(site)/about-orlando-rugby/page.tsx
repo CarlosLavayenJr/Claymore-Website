@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import JsonLd from '@/components/json-ld'
@@ -6,7 +7,7 @@ import { socialMetadata } from '@/lib/og'
 import { getPracticeSchedule } from '@/lib/practice-schedule'
 
 export const metadata: Metadata = {
-    title: 'Orlando Rugby — About the Central Florida Claymores RFC',
+    title: pageTitle('Orlando Rugby — About the Central Florida Claymores RFC'),
     description: 'The Central Florida Claymores RFC are Orlando\'s USA Rugby D3 club. Founded in 2018, 2023 state finalists, and growing. Learn about rugby in Orlando and Central Florida.',
     alternates: { canonical: '/about-orlando-rugby' },
     ...socialMetadata({

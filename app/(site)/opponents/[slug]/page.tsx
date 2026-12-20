@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getMatches, getTeams, getTeamForSlug } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         team.city ? ` (${team.city})` : ''
     } in the Florida Rugby Union.`
     return {
-        title,
+        title: pageTitle(title),
         description,
         alternates: { canonical: `/opponents/${slug}` },
         ...socialMetadata({

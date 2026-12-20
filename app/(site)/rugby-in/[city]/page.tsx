@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -26,7 +27,7 @@ export async function generateMetadata({
     const title = `Rugby Near ${c.name}, FL | Central Florida Claymores RFC`
     const description = `Play club rugby near ${c.name} with the Central Florida Claymores RFC. Find the current practice location and directions. New players are welcome.`
     return {
-        title,
+        title: pageTitle(title),
         description,
         alternates: { canonical: `/rugby-in/${city}` },
         ...socialMetadata({

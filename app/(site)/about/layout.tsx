@@ -1,8 +1,9 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import { socialMetadata } from '@/lib/og'
 
 export const metadata: Metadata = {
-    title: 'About the Central Florida Claymores RFC | Orlando Rugby',
+    title: pageTitle('About the Central Florida Claymores RFC | Orlando Rugby'),
     description:
         "The story of the Central Florida Claymores — Orlando's USA Rugby D3 club. Coaches, history, and how rugby grew in Central Florida since 2018.",
     keywords: [

@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import { getMatches, getTeams } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     if (!Number.isFinite(seasonNum)) return {}
     const label = seasonLabel(seasonNum)
     return {
-        title: `${label} Season Standings | Central Florida Claymores RFC | Orlando Rugby`,
+        title: pageTitle(`${label} Season Standings | Central Florida Claymores RFC | Orlando Rugby`),
         description: `Full ${label} season standings, match results, and fixtures for the Central Florida Claymores RFC — Orlando's USA Rugby D3 club competing in the Florida Rugby Union.`,
         alternates: { canonical: `/standings/${season}` },
         ...socialMetadata({

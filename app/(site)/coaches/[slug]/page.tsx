@@ -1,3 +1,4 @@
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         coach.bio?.slice(0, 200) ??
         `${coach.name} — ${coach.role} for the Central Florida Claymores RFC, Orlando's USA Rugby D3 club.`
     return {
-        title: `${coach.name} — ${coach.role} | Central Florida Claymores RFC`,
+        title: pageTitle(`${coach.name} — ${coach.role} | Central Florida Claymores RFC`),
         description,
         alternates: { canonical: `/coaches/${slug}` },
         ...socialMetadata({

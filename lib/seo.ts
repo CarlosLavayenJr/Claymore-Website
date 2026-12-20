@@ -42,6 +42,14 @@ export function abs(path: string): string {
     return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
+/**
+ * A page's <title>. The root layout's template adds the club name, so a title
+ * that already names the Claymores bypasses it rather than saying it twice.
+ */
+export function pageTitle(title: string): string | { absolute: string } {
+    return isClaymores(title) ? { absolute: title } : title
+}
+
 export function slugify(s: string): string {
     return s
         .toLowerCase()
