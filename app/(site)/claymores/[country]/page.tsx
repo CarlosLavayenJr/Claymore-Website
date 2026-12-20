@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import TeamPhotoGrid from '@/components/team-photo-grid'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { countries, countryPhotoLabels } from '@/lib/countries'
+import { countries, countryPhotoLabels, internationalAlternates } from '@/lib/countries'
 import { CountryFlag } from '../country-flag'
 
 type Props = { params: Promise<{ country: string }> }
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
         title: `${country.title} | ${country.country}`,
         description: country.description,
-        alternates: { canonical },
+        alternates: { canonical, languages: internationalAlternates() },
         ...socialMetadata({
             title: country.title,
             description: country.description,
