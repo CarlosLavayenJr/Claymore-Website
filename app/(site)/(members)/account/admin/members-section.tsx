@@ -1,26 +1,34 @@
 import { ChevronDown } from 'lucide-react'
-import { saveMember } from './actions'
+import { removeMember, saveMember } from './actions'
 import { AdminSection } from '@/components/members/admin-section'
+import { ConfirmSubmit } from '@/components/members/confirm-submit'
 import { inputClass, labelClass, Notice, RoleBadge } from '@/components/members/member-ui'
 import type { ApiResult, ClubMember } from '@/lib/claymores/api-client'
 import { MAX_NAME_LENGTH, needsFullName, splitName } from '@/lib/claymores/member-name'
+import { canRemoveMember, isStaffRole } from '@/lib/claymores/roles'
+
+const removeClass =
+    'inline-flex items-center justify-center rounded-md border border-[#fd80b5] px-4 py-2 text-sm font-semibold text-[#b02a64] transition-colors hover:bg-[#fd80b5] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] disabled:opacity-60'
 
 const saveClass =
     'inline-flex h-10 items-center justify-center rounded-md bg-[#77c3ef] px-5 font-claymore text-white transition-colors hover:bg-[#a0d5f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]'
 
 const roleHelp: Record<string, string> = {
     player: 'Answers availability and gets club dues.',
+    alumni: 'Can answer availability. No automatic dues, and not chased for a reply.',
     coach: 'Runs the club and picks lineups. Isn’t asked to play.',
     admin: 'Runs the club (dues, members, matches). Doesn’t pick lineups.',
 }
 
 /**
  * Everyone who has signed in: name, email and role at a glance; Edit opens one form for their
- * name (and, for the super admin, their role). Missing last names are listed first, already open.
+ * name and role (the super admin sets any role; admins switch players and alumni), and Remove
+ * takes them out of the club. Missing last names are listed first, already open.
  */
-export function MembersSection({ members, canSetRoles = false, selfEmail }: {
+export function MembersSection({ members, canSetRoles = false, actorRole, selfEmail }: {
     members: ApiResult<ClubMember[]>
     canSetRoles?: boolean
+    actorRole?: string | null
     selfEmail?: string
 }) {
     const list = members.ok
@@ -45,17 +53,28 @@ export function MembersSection({ members, canSetRoles = false, selfEmail }: {
                 <p className="text-[#555555]">Nobody has signed in yet.</p>
             ) : (
                 <ul className="divide-y divide-[#EAEAEA]">
-                    {list.map(m => (
-                        <MemberRow key={m.subject} member={m}
-                            canSetRole={canSetRoles && m.email.toLowerCase() !== selfEmail && m.role !== 'superadmin'} />
-                    ))}
+                    {list.map(m => {
+                        const self = m.email.toLowerCase() === selfEmail
+                        const role = m.role ?? 'player'
+                        const roles: readonly string[] = self || role === 'superadmin' ? []
+                            : canSetRoles ? ['player', 'alumni', 'coach', 'admin']
+                            : isStaffRole(role) ? [] : ['player', 'alumni']
+                        return (
+                            <MemberRow key={m.subject} member={m} roles={roles}
+                                canRemove={canRemoveMember(actorRole, role, self)} />
+                        )
+                    })}
                 </ul>
             )}
         </AdminSection>
     )
 }
 
-function MemberRow({ member, canSetRole }: { member: ClubMember; canSetRole: boolean }) {
+const roleNames: Record<string, string> = { player: 'Player', alumni: 'Alumni', coach: 'Coach', admin: 'Admin' }
+
+/** `roles`: the roles this admin may give the member (empty: the role isn't theirs to change). */
+function MemberRow({ member, roles, canRemove }: { member: ClubMember; roles: readonly string[]; canRemove: boolean }) {
+    const canSetRole = roles.length > 0
     const { first, last } = splitName(member.name)
     const missing = needsFullName(member.name)
     const role = member.role ?? 'player'
@@ -94,19 +113,30 @@ function MemberRow({ member, canSetRole }: { member: ClubMember; canSetRole: boo
                         <div>
                             <label htmlFor={`role-${id}`} className={labelClass}>Role</label>
                             <select id={`role-${id}`} name="role" defaultValue={role} className={`${inputClass} mt-1 pr-8`}>
-                                <option value="player">Player</option>
-                                <option value="coach">Coach</option>
-                                <option value="admin">Admin</option>
+                                {roles.map(r => <option key={r} value={r}>{roleNames[r]}</option>)}
                             </select>
                         </div>
                     )}
                     <button type="submit" className={saveClass}>Save</button>
                     {canSetRole && (
                         <p className="text-xs text-[#555555] sm:col-span-2 lg:col-span-4">
-                            Player: {roleHelp.player} Coach: {roleHelp.coach} Admin: {roleHelp.admin}
+                            {roles.map(r => `${roleNames[r]}: ${roleHelp[r]}`).join(' ')}
                         </p>
                     )}
                 </form>
+                {canRemove && (
+                    <form action={removeMember.bind(null, member.subject)} className="mb-4 flex flex-wrap items-center justify-between gap-3 px-4">
+                        <p className="text-xs text-[#555555]">
+                            Removing ends their access and clears their upcoming availability and lineup spots. Their dues history stays.
+                        </p>
+                        <ConfirmSubmit
+                            message={`Remove ${member.name ?? member.email} from the club? They lose access within 30 seconds. Invite them again to bring them back.`}
+                            className={removeClass}
+                        >
+                            Remove from club
+                        </ConfirmSubmit>
+                    </form>
+                )}
             </details>
         </li>
     )

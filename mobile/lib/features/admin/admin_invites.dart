@@ -129,9 +129,12 @@ class _InvitePanelState extends State<InvitePanel> {
     if (!valid) return;
     final ok = await run(
       () => widget.admin.invite(value, role: role),
-      role == 'player'
-          ? 'Invited $value. They can sign in now.'
-          : 'Invited $value as ${role == 'coach' ? 'a coach' : 'an admin'}.',
+      switch (role) {
+        'player' => 'Invited $value. They can sign in now.',
+        'alumni' => 'Invited $value as alumni. They can sign in now.',
+        'coach' => 'Invited $value as a coach.',
+        _ => 'Invited $value as an admin.',
+      },
     );
     if (ok && mounted) {
       email.clear();
@@ -205,8 +208,8 @@ class _InvitePanelState extends State<InvitePanel> {
               const SizedBox(height: 4),
               Text(
                 widget.canSetRoles
-                    ? 'For one person, as a player, coach or admin.'
-                    : 'For one person. They join as a player.',
+                    ? 'For one person, as a player, alumni, coach or admin.'
+                    : 'For one person, as a player or alumni.',
                 style: textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
@@ -223,15 +226,16 @@ class _InvitePanelState extends State<InvitePanel> {
                 ),
                 onSubmitted: (_) => sendInvite(),
               ),
-              if (widget.canSetRoles) ...[
+              ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   children: [
                     for (final (value, label) in [
                       ('player', 'Player'),
-                      ('coach', 'Coach'),
-                      ('admin', 'Admin'),
+                      ('alumni', 'Alumni'),
+                      if (widget.canSetRoles) ('coach', 'Coach'),
+                      if (widget.canSetRoles) ('admin', 'Admin'),
                     ])
                       ChoiceChip(
                         key: Key('invite-role-$value'),

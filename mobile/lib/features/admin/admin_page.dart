@@ -355,19 +355,24 @@ class _AdminBodyState extends State<_AdminBody>
 
   Future<void> editName(ClubMember member) async {
     final me = AppScope.of(context).auth.user;
+    final superAdmin = me?.isSuperAdmin ?? false;
+    final self =
+        member.subject == me?.subject ||
+        member.email.toLowerCase() == me?.email?.toLowerCase();
     final result = await showEditMemberName(
       context,
       admin: widget.admin,
       member: member,
-      canSetRole:
-          (me?.isSuperAdmin ?? false) &&
-          member.email.toLowerCase() != me?.email?.toLowerCase(),
+      roles: assignableRoles(member, superAdmin: superAdmin, self: self),
+      canRemove: canRemoveMember(member, superAdmin: superAdmin, self: self),
     );
     if (result == null || !mounted) return;
     showMessage(context, switch (result) {
       MemberNameResult.saved => 'Name saved.',
       MemberNameResult.roleSaved =>
         'Role saved. It takes effect within 30 seconds.',
+      MemberNameResult.removed =>
+        'Removed ${member.label}. Their dues history is kept.',
       MemberNameResult.gone => 'That member no longer exists.',
     });
     setState(() {

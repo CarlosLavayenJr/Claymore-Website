@@ -156,6 +156,7 @@ internal static class GoogleSignIn
                     ClubRoles.SuperAdmin => "Super admin",
                     ClubRoles.Coach => "Coach",
                     ClubRoles.Admin => "Admin",
+                    ClubRoles.Alumni => "Alumni",
                     _ => "Player",
                 };
                 var ledger = context.RequestServices.GetService<DuesLedger>();

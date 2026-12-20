@@ -117,13 +117,14 @@ internal sealed class MatchAvailability(NpgsqlDataSource dataSource, ClubMemberD
     }
 
     /// <summary>
-    /// Every current member with their answer (null when they haven't replied), plus anyone who
-    /// answered but is no longer a member is left out.
+    /// Every current playing member with their answer (null when they haven't replied). Anyone who
+    /// answered but is no longer a member is left out. Alumni appear only once they've answered, so
+    /// they're never counted as "no reply" or reminded to answer.
     /// </summary>
     public async Task<List<MemberAvailability>> RosterAsync(string fixtureId, CancellationToken ct)
     {
         // Coaches don't play, so they aren't asked or counted.
-        var current = await members.ListPlayingAsync(ct);
+        var current = (await members.ListWithRolesAsync(ct)).Where(m => ClubRoles.Plays(m.Role)).ToList();
         var answers = new Dictionary<string, (string Status, string? Note, DateTimeOffset UpdatedAt)>(StringComparer.Ordinal);
         await using (var command = dataSource.CreateCommand(
             "SELECT member_subject, status, note, updated_at FROM match_availability WHERE fixture_id = @id"))
@@ -135,7 +136,9 @@ internal sealed class MatchAvailability(NpgsqlDataSource dataSource, ClubMemberD
                     reader.GetFieldValue<DateTimeOffset>(3));
         }
         return current
-            .DistinctBy(m => m.Subject)
+            .DistinctBy(m => m.Member.Subject)
+            .Where(m => m.Role != ClubRoles.Alumni || answers.ContainsKey(m.Member.Subject))
+            .Select(m => m.Member)
             .Select(m => answers.TryGetValue(m.Subject, out var a)
                 ? new MemberAvailability(m.Subject, m.Email, m.Name, a.Status, a.Note, a.UpdatedAt)
                 : new MemberAvailability(m.Subject, m.Email, m.Name, null, null, null))

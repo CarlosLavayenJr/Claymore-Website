@@ -45,6 +45,7 @@ const notices: Record<string, string> = {
     denied: 'Request denied.',
     invited: 'Invitation saved.',
     removed: 'Invitation removed.',
+    member_removed: 'Member removed. They lose access within 30 seconds; their dues history is kept.',
     dues_removed: 'Dues removed. They won’t be assigned to that player again automatically.',
     payment_undone: 'Payment undone. It’s crossed out in the history and the balance is back up.',
     payment_undone_card: 'Payment undone in the club’s records. Refund the card payment in the Stripe dashboard to give the money back.',
@@ -64,7 +65,7 @@ const errors: Record<string, string> = {
     forbidden: 'You can’t do that. Only the super admin can make or change admins and coaches.',
     not_found: 'That item no longer exists. It may have been handled already.',
     not_pending: 'This request was already decided. Refresh to see its current status.',
-    conflict: 'That change isn’t allowed. You can’t change your own role, or the super admin’s.',
+    conflict: 'That change isn’t allowed. You can’t change or remove yourself or the super admin, or anyone set in the API’s settings.',
     unavailable: 'The club server didn’t respond. Try again in a minute.',
     undo_reason: 'Say why the payment is being undone.',
     payment_invalid: 'Notes are at most 500 characters, and volunteer or waived credits need one.',
@@ -80,12 +81,13 @@ const dangerClass =
     'inline-flex items-center justify-center rounded-md border border-[#fd80b5] px-4 py-2 text-sm font-semibold text-[#b02a64] transition-colors hover:bg-[#fd80b5] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] disabled:opacity-60'
 
 /** Only the super admin sees this: the coach and admin roles are theirs to give. */
-function RoleSelect({ id, defaultValue = 'player' }: { id: string; defaultValue?: string }) {
+function RoleSelect({ id, defaultValue = 'player', staff = true }: { id: string; defaultValue?: string; staff?: boolean }) {
     return (
         <select id={id} name="role" defaultValue={defaultValue} className={selectClass}>
             <option value="player">Player</option>
-            <option value="coach">Coach</option>
-            <option value="admin">Admin</option>
+            <option value="alumni">Alumni</option>
+            {staff && <option value="coach">Coach</option>}
+            {staff && <option value="admin">Admin</option>}
         </select>
     )
 }
@@ -244,7 +246,7 @@ const TABS: { id: Tab; label: string }[] = [
     { id: 'dues', label: 'Dues' },
     { id: 'posts', label: 'Club posts' },
 ]
-const PEOPLE_RESULTS = ['approved', 'denied', 'invited', 'removed', 'link_created', 'link_revoked', 'name_saved', 'name_invalid', 'not_pending', 'member_saved', 'forbidden', 'conflict']
+const PEOPLE_RESULTS = ['approved', 'denied', 'invited', 'removed', 'member_removed', 'link_created', 'link_revoked', 'name_saved', 'name_invalid', 'not_pending', 'member_saved', 'forbidden', 'conflict']
 const DUES_RESULTS = ['dues_removed', 'payment_undone', 'payment_undone_card', 'note_saved', 'undo_reason', 'payment_invalid', 'checkout_cancelled', 'checkout_paid', 'checkout_too_recent', 'checkout_processing', 'checkout_not_pending']
 
 /** Which tab to show: ?tab=, else the tab a save just came back from, else Matches. */
@@ -395,7 +397,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     )}
                 </AdminSection>
 
-                <MembersSection members={members} canSetRoles={canSetRoles} selfEmail={selfEmail} />
+                <MembersSection members={members} canSetRoles={canSetRoles} actorRole={role} selfEmail={selfEmail} />
 
                 <AdminSection
                     id="invitations"
@@ -410,23 +412,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     <h3 className="mt-6 text-lg font-semibold text-[#111111]">Invite by email</h3>
                     <p className="mt-1 text-sm text-[#555555]">
                         {canSetRoles
-                            ? 'For one person, as a player, coach or admin. Change someone’s role later on the Members list.'
-                            : 'For one person. Only the super admin can make someone a coach or admin.'}
+                            ? 'For one person, as a player, alumni, coach or admin. Change someone’s role later on the Members list.'
+                            : 'For one person, as a player or alumni. Only the super admin can make someone a coach or admin.'}
                     </p>
 
-                    <form action={saveInvitation} className={`mt-5 grid gap-3 rounded-lg bg-[#fafafa] p-4 sm:items-end ${canSetRoles ? 'sm:grid-cols-[minmax(0,1fr)_10rem_auto]' : 'sm:grid-cols-[minmax(0,1fr)_auto]'}`}>
+                    <form action={saveInvitation} className={`mt-5 grid gap-3 rounded-lg bg-[#fafafa] p-4 sm:items-end sm:grid-cols-[minmax(0,1fr)_10rem_auto]`}>
                         <div>
                             <label htmlFor="invite-email" className={labelClass}>Google email</label>
                             <input id="invite-email" name="email" type="email" required autoComplete="off" className={`${inputClass} mt-1`} placeholder="player@gmail.com" />
                         </div>
-                        {canSetRoles ? (
-                            <div>
-                                <label htmlFor="invite-role" className={labelClass}>Role</label>
-                                <div className="mt-1"><RoleSelect id="invite-role" /></div>
-                            </div>
-                        ) : (
-                            <input type="hidden" name="role" value="player" />
-                        )}
+                        <div>
+                            <label htmlFor="invite-role" className={labelClass}>Role</label>
+                            <div className="mt-1"><RoleSelect id="invite-role" staff={canSetRoles} /></div>
+                        </div>
                         <button type="submit" className={`${ctaClass} py-2 text-base`}>Invite</button>
                     </form>
 

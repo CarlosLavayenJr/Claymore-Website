@@ -239,21 +239,71 @@ internal sealed class ClubMemberDirectory(NpgsqlDataSource dataSource, IConfigur
         return roles;
     }
 
-    /// <summary>
-    /// Members who play: everyone in <see cref="ListAsync"/> except coaches. They're the ones asked
-    /// for availability and picked in lineups.
-    /// </summary>
-    public async Task<List<ClubMember>> ListPlayingAsync(CancellationToken ct)
+    /// <summary>Every member in <see cref="ListAsync"/> with their role as sign-in resolves it.</summary>
+    public async Task<List<(ClubMember Member, string Role)>> ListWithRolesAsync(CancellationToken ct)
     {
-        var superAdmins = ClubRoles.ConfiguredEmails(configuration, "AdminEmails");
+        var roles = await RolesAsync(ct);
+        return (await ListAsync(ct))
+            .Select(m => (Member: m, Role: roles.GetValueOrDefault(ClubInvitations.Normalize(m.Email), ClubRoles.Player)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Members who play: everyone in <see cref="ListAsync"/> except coaches (alumni included). They're
+    /// the ones who can answer availability and be picked in lineups.
+    /// </summary>
+    public async Task<List<ClubMember>> ListPlayingAsync(CancellationToken ct) =>
+        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.Plays(m.Role)).Select(m => m.Member).ToList();
+
+    /// <summary>Members who get club dues when they go to everyone: not coaches or alumni.</summary>
+    public async Task<List<ClubMember>> ListDuesPayingAsync(CancellationToken ct) =>
+        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.PaysDues(m.Role)).Select(m => m.Member).ToList();
+
+    public async Task<ClubMember?> FindAsync(string subject, CancellationToken ct)
+    {
         await using var command = dataSource.CreateCommand(
-            "SELECT email FROM club_invitations WHERE role = 'coach' AND NOT (email = ANY(@super))");
-        command.Parameters.AddWithValue("super", superAdmins);
-        var coaches = new HashSet<string>(StringComparer.Ordinal);
-        await using (var reader = await command.ExecuteReaderAsync(ct))
-            while (await reader.ReadAsync(ct))
-                coaches.Add(reader.GetString(0));
-        return (await ListAsync(ct)).Where(m => !coaches.Contains(ClubInvitations.Normalize(m.Email))).ToList();
+            "SELECT google_subject, email, display_name FROM club_members WHERE google_subject = @subject");
+        command.Parameters.AddWithValue("subject", subject);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct)
+            ? new ClubMember(reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2))
+            : null;
+    }
+
+    /// <summary>
+    /// Takes a member out of the club: deletes their invitation (so sign-in no longer resolves a role),
+    /// ends their app sessions, and drops their answers and lineup spots for matches from today on.
+    /// Their member record, dues and payments are kept (the club's financial records), so inviting the
+    /// same email again brings them back with their history.
+    /// </summary>
+    public async Task RemoveAsync(ClubMember member, CancellationToken ct)
+    {
+        var email = ClubInvitations.Normalize(member.Email);
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        await using (var batch = new NpgsqlBatch(connection, transaction))
+        {
+            void Add(string sql)
+            {
+                var command = new NpgsqlBatchCommand(sql);
+                command.Parameters.AddWithValue("subject", member.Subject);
+                command.Parameters.AddWithValue("email", email);
+                command.Parameters.AddWithValue("today", MatchAvailability.TodayInOrlando());
+                batch.BatchCommands.Add(command);
+            }
+            Add("DELETE FROM club_invitations WHERE email = @email");
+            Add("UPDATE mobile_refresh_tokens SET revoked_at = now() WHERE google_subject = @subject AND revoked_at IS NULL");
+            Add("""
+                DELETE FROM match_availability WHERE member_subject = @subject
+                  AND fixture_id IN (SELECT sanity_id FROM fixtures WHERE fixture_date >= @today)
+                """);
+            Add("""
+                DELETE FROM match_lineup_slots WHERE member_subject = @subject
+                  AND fixture_id IN (SELECT sanity_id FROM fixtures WHERE fixture_date >= @today)
+                """);
+            await batch.ExecuteNonQueryAsync(ct);
+        }
+        await transaction.CommitAsync(ct);
     }
 }
 
@@ -287,5 +337,37 @@ internal static class MemberNameEndpoints
             .RequireAuthorization(GoogleSignIn.AdminPolicy).AddEndpointFilter(SameOriginGuard.Filter)
             .WithTags("Members").WithSummary("Set a member's name")
             .Produces(200).Produces(400).Produces(401).Produces(403).Produces(404);
+
+        app.MapDelete("/v1/admin/members/{subject}", async (string subject, System.Security.Claims.ClaimsPrincipal user,
+                ClubMemberDirectory members, ClubInvitations invitations, IConfiguration configuration,
+                HttpContext context, CancellationToken ct) =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                if (await members.FindAsync(subject, ct) is not { } member) return Results.NotFound();
+                var email = ClubInvitations.Normalize(member.Email);
+                var roles = await members.RolesAsync(ct);
+                if (!roles.TryGetValue(email, out var role)) return Results.NotFound(); // Already removed.
+
+                if (string.Equals(user.FindFirst("sub")?.Value, subject, StringComparison.Ordinal) ||
+                    string.Equals(ClubInvitations.Normalize(user.FindFirst("email")?.Value ?? ""), email, StringComparison.Ordinal))
+                    return Results.Conflict(new { error = "You can't remove yourself." });
+                if (role == ClubRoles.SuperAdmin)
+                    return Results.Conflict(new { error = "That's the super admin, set in the API's settings." });
+                if (ClubRoles.IsStaff(role) && !user.IsInRole(ClubRoles.SuperAdmin))
+                    return Results.Json(new { error = "Only the super admin can remove admins and coaches." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                if (ClubRoles.ConfiguredEmails(configuration, "PlayerEmails").Contains(email))
+                    return Results.Conflict(new { error = "This member is in the API's settings (PlayerEmails). Remove them there." });
+
+                await members.RemoveAsync(member, ct);
+                invitations.Forget(email);
+                return Results.NoContent();
+            })
+            .RequireAuthorization(GoogleSignIn.AdminPolicy).AddEndpointFilter(SameOriginGuard.Filter)
+            .WithTags("Members").WithSummary("Remove a member from the club")
+            .WithDescription("Deletes their invitation, ends their app sessions, and drops their availability and lineup " +
+                "spots for matches from today on. Dues and payments are kept. Admins remove players and alumni; only the " +
+                "super admin removes admins and coaches. 409 for yourself, the super admin, or an email in the API's settings.")
+            .Produces(204).Produces(401).Produces(403).Produces(404).Produces(409);
     }
 }

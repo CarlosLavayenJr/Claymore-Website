@@ -23,16 +23,18 @@ class ClubMember {
   final String subject, email;
   final String? name;
 
-  /// `superadmin`, `coach`, `admin` or `player` (older APIs leave it out).
+  /// `superadmin`, `coach`, `admin`, `player` or `alumni` (older APIs leave
+  /// it out).
   final String? role;
 
-  /// The role badge: SUPER ADMIN, COACH, ADMIN or PLAYER (null when an
-  /// older API leaves the role out).
+  /// The role badge: SUPER ADMIN, COACH, ADMIN, PLAYER or ALUMNI (null when
+  /// an older API leaves the role out).
   String? get roleBadge => switch (role) {
     'superadmin' => 'SUPER ADMIN',
     'coach' => 'COACH',
     'admin' => 'ADMIN',
     'player' => 'PLAYER',
+    'alumni' => 'ALUMNI',
     _ => null,
   };
 
@@ -253,6 +255,7 @@ class ClubInvitation {
     'superadmin' => 'SUPER ADMIN',
     'coach' => 'COACH',
     'admin' => 'ADMIN',
+    'alumni' => 'ALUMNI',
     _ => 'PLAYER',
   };
 }

@@ -6,11 +6,13 @@
  *   gets no automatic dues.
  * - admin: club admin access (dues, members, matches). Can see lineups but not pick them.
  * - player: a member.
+ * - alumni: a former player still in the club. Can answer availability, but gets no automatic dues
+ *   and isn't counted as "no reply" until they answer.
  */
-export type ClubRole = 'superadmin' | 'coach' | 'admin' | 'player'
+export type ClubRole = 'superadmin' | 'coach' | 'admin' | 'player' | 'alumni'
 
 /** Roles an invitation can hold (the super admin is never an invitation). */
-export const invitableRoles = ['player', 'coach', 'admin'] as const
+export const invitableRoles = ['player', 'alumni', 'coach', 'admin'] as const
 export type InvitableRole = (typeof invitableRoles)[number]
 
 export function isInvitableRole(value: unknown): value is InvitableRole {
@@ -37,6 +39,20 @@ export function plays(role: string | null | undefined): boolean {
     return role !== 'coach'
 }
 
+/** Gets club dues automatically (and when dues go to everyone). Not coaches or alumni. */
+export function paysDues(role: string | null | undefined): boolean {
+    return role !== 'coach' && role !== 'alumni'
+}
+
+/**
+ * Can be removed from the club by someone with `actorRole`: never yourself or the super admin;
+ * admins and coaches only by the super admin.
+ */
+export function canRemoveMember(actorRole: string | null | undefined, targetRole: string | null | undefined, self: boolean): boolean {
+    if (self || targetRole === 'superadmin' || !isClubAdmin(actorRole)) return false
+    return isSuperAdmin(actorRole) || !isStaffRole(targetRole)
+}
+
 /** An admin or coach invitation: only the super admin may change or remove it. */
 export function isStaffRole(role: string | null | undefined): boolean {
     return role === 'admin' || role === 'coach'
@@ -48,6 +64,7 @@ export function roleLabel(role: string | null | undefined): string {
         case 'coach': return 'Coach'
         case 'admin': return 'Admin'
         case 'player': return 'Player'
+        case 'alumni': return 'Alumni'
         default: return role ?? 'Member'
     }
 }

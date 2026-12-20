@@ -81,6 +81,17 @@ export async function removeInvitation(email: string) {
     failed(result, 'removed')
 }
 
+/** Removes a member from the club (Members list). Dues stay on record. */
+export async function removeMember(subject: string) {
+    if (!subject || subject.length > 255) redirect(`${ADMIN}?error=invalid#members`)
+    const result = await (await admin()).removeMember(subject)
+    if (result.ok) {
+        revalidatePath(ADMIN)
+        redirect(`${ADMIN}?notice=member_removed#members`)
+    }
+    failed(result, 'member_removed')
+}
+
 export type PushFormState = { tone: 'success' | 'error'; message: string } | null
 export type ClubPostFormState = {
     outcome: PushFormState
