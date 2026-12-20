@@ -16,6 +16,7 @@ import {
     isClaymores,
     isClubEvent,
     isHomeMatch,
+    legacyMatchSlug,
     matchOutcome,
     matchSlug,
     opponentOf,
@@ -131,6 +132,9 @@ export default async function MatchPage({ params, searchParams }: Params) {
         getTeams(),
     ])
     if (!match) {
+        // Club events used to be "YYYY-MM-DD-claymores-vs-claymores"; send old links to the named slug.
+        const renamed = (await getMatches()).find(m => isClubEvent(m) && legacyMatchSlug(m) === slug)
+        if (renamed) permanentRedirect(`/fixtures/${matchSlug(renamed)}`)
         const event = await getFestivalForSlug(slug)
         if (!event) notFound()
         const query = await searchParams

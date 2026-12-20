@@ -230,7 +230,7 @@ public sealed partial class CutoverTests(PostgresDatabase database) : IClassFixt
         Assert.Throws<InvalidOperationException>(() => typo.CreateClient());
     }
 
-    /// <summary>lib/seo.ts matchSlug, which builds the website's /fixtures/[slug] URLs.</summary>
+    /// <summary>lib/seo.ts legacyMatchSlug: the website's /fixtures/[slug] URL for every game (club events are named instead).</summary>
     private static string MatchSlug(JsonElement m) =>
         $"{m.GetProperty("date").GetString()}-{Slugify(m.GetProperty("homeTeam").GetString()!)}-vs-{Slugify(m.GetProperty("awayTeam").GetString()!)}";
 

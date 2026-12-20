@@ -53,13 +53,24 @@ export function isClaymores(name: string): boolean {
     return /claymore/i.test(name)
 }
 
+type SluggableMatch = { date: string; homeTeam: string; awayTeam: string; competition?: string | null }
+
 // Deterministic, URL-friendly slug for a match.
 // Format: YYYY-MM-DD-home-vs-away  (e.g. 2025-11-22-claymores-vs-jacksonville)
-export function matchSlug(m: { date: string; homeTeam: string; awayTeam: string }): string {
+// A club event has no opponent, so it is named instead:
+// YYYY-MM-DD-event-name  (e.g. 2027-01-16-annual-highland-games)
+export function matchSlug(m: SluggableMatch): string {
+    if (isClubEvent(m)) return `${m.date}-${slugify(clubEventName(m))}`
+    return legacyMatchSlug(m)
+}
+
+// The home-vs-away slug every match had before club events were named.
+// Club events still answer to it, with a permanent redirect to matchSlug.
+export function legacyMatchSlug(m: { date: string; homeTeam: string; awayTeam: string }): string {
     return `${m.date}-${slugify(m.homeTeam)}-vs-${slugify(m.awayTeam)}`
 }
 
-export function findMatchBySlug<T extends { date: string; homeTeam: string; awayTeam: string }>(
+export function findMatchBySlug<T extends SluggableMatch>(
     matches: T[],
     slug: string,
 ): T | undefined {
