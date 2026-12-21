@@ -96,6 +96,20 @@ public sealed class ConfiguredRoleTests
     }
 
     [Fact]
+    public void Non_playing_emails_match_case_insensitively_and_grant_no_invitation()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Authentication:Google:NonPlayingEmails:0"] = "Review@Example.com",
+        }).Build();
+        Assert.True(ClubRoles.IsNonPlaying(configuration, "review@example.com"));
+        Assert.False(ClubRoles.IsNonPlaying(configuration, "player@example.com"));
+        Assert.False(ClubRoles.IsNonPlaying(configuration, null));
+        Assert.Empty(ClubRoles.ConfiguredEmails(configuration));
+        Assert.Equal(new[] { "review@example.com" }, ClubRoles.ConfiguredEmails(configuration, "NonPlayingEmails"));
+    }
+
+    [Fact]
     public void An_alumni_identity_reads_as_alumni()
     {
         var identity = new System.Security.Claims.ClaimsIdentity("test", "name", "role");
