@@ -989,6 +989,13 @@ void main() {
             jsonEncode({'fixtureId': 'm3', 'status': 'none'}),
             200,
           ),
+          _ when path.startsWith('/v1/admin/members/') &&
+                  request.method == 'DELETE' =>
+            () {
+              final subject = path.split('/')[4];
+              people.removeWhere((m) => m['subject'] == subject);
+              return http.Response('', 204);
+            }(),
           _ when path.startsWith('/v1/admin/members/') => onName(request),
           _ when path.startsWith('/v1/admin/join-requests/') => () {
             final id = path.split('/')[4];
@@ -1463,7 +1470,7 @@ void main() {
       pending = [];
       final services = await openAdmin(tester, tab: 'people');
       await tap(tester, find.text('Blake'));
-      expect(find.text('EDIT NAME'), findsOneWidget);
+      expect(find.text('EDIT MEMBER'), findsOneWidget);
       expect(field(tester, 'first'), 'Blake');
       expect(field(tester, 'last'), '');
 
@@ -1481,7 +1488,7 @@ void main() {
       );
       await tap(tester, find.byKey(const Key('save-member-name')));
       expect(find.text('Names are at most 80 characters.'), findsOneWidget);
-      expect(find.text('EDIT NAME'), findsOneWidget);
+      expect(find.text('EDIT MEMBER'), findsOneWidget);
 
       onName = (_) {
         people[1] = {
@@ -1496,7 +1503,7 @@ void main() {
       expect(puts, hasLength(2));
       expect(puts.last.url.path, '/v1/admin/members/blake/name');
       expect(jsonDecode(puts.last.body), {'name': 'Blake Smith'});
-      expect(find.text('EDIT NAME'), findsNothing);
+      expect(find.text('EDIT MEMBER'), findsNothing);
       expect(find.text('Name saved.'), findsOneWidget);
       expect(find.text('Blake Smith'), findsOneWidget);
       expect(await tileText(tester, 'missing-last-name'), '1');
@@ -1507,9 +1514,17 @@ void main() {
       pending = [];
       var services = await openAdmin(tester, tab: 'people');
       await tap(tester, find.text('Dana Lee'));
-      expect(find.text('EDIT NAME'), findsOneWidget);
+      expect(find.text('EDIT MEMBER'), findsOneWidget);
+      // Admins switch players and alumni; coach and admin are the super admin's.
       expect(find.byKey(const Key('member-role-coach')), findsNothing);
+      await tap(tester, find.byKey(const Key('member-role-alumni')));
+      expect(find.textContaining('chased for a reply'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('save-member-name')));
+      final alumni = requests.lastWhere((r) => r.method == 'PUT');
+      expect(alumni.url.path, startsWith('/v1/admin/invitations/'));
+      expect(jsonDecode(alumni.body), {'role': 'alumni'});
       await finish(tester, services);
+      requests.clear();
 
       role = 'superadmin';
       services = await openAdmin(tester, tab: 'people');
@@ -1539,9 +1554,47 @@ void main() {
       expect(field(tester, 'last'), 'Lee');
       await tester.enterText(find.byKey(const Key('member-last-name')), 'Li');
       await tap(tester, find.byKey(const Key('save-member-name')));
-      expect(find.text('EDIT NAME'), findsNothing);
+      expect(find.text('EDIT MEMBER'), findsNothing);
       expect(find.text('That member no longer exists.'), findsOneWidget);
       await finish(tester, services);
+    });
+
+    testWidgets('an admin removes a player from the club', (tester) async {
+      pending = [];
+      final services = await openAdmin(tester, tab: 'people');
+      await tap(tester, find.text('Dana Lee'));
+      await tap(tester, find.byKey(const Key('remove-member')));
+      expect(find.text('Remove Dana Lee?'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('confirm-remove-member')));
+      final delete = requests.lastWhere((r) => r.method == 'DELETE');
+      expect(delete.url.path, '/v1/admin/members/dana');
+      expect(
+        find.text('Removed Dana Lee. Their dues history is kept.'),
+        findsOneWidget,
+      );
+      await finish(tester, services);
+    });
+
+    test('who can give which roles, and remove whom', () {
+      const player = ClubMember(subject: 'p', email: 'p@x.com', role: 'player');
+      const coach = ClubMember(subject: 'c', email: 'c@x.com', role: 'coach');
+      const owner = ClubMember(
+        subject: 's',
+        email: 's@x.com',
+        role: 'superadmin',
+      );
+      expect(assignableRoles(player, superAdmin: false, self: false), [
+        'player',
+        'alumni',
+      ]);
+      expect(assignableRoles(coach, superAdmin: false, self: false), isEmpty);
+      expect(assignableRoles(coach, superAdmin: true, self: false), hasLength(4));
+      expect(assignableRoles(player, superAdmin: true, self: true), isEmpty);
+      expect(canRemoveMember(player, superAdmin: false, self: false), isTrue);
+      expect(canRemoveMember(coach, superAdmin: false, self: false), isFalse);
+      expect(canRemoveMember(coach, superAdmin: true, self: false), isTrue);
+      expect(canRemoveMember(owner, superAdmin: true, self: false), isFalse);
+      expect(canRemoveMember(player, superAdmin: true, self: true), isFalse);
     });
 
     test('helpers', () {

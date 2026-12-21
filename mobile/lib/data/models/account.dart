@@ -33,6 +33,8 @@ class AuthUser {
   //   for availability.
   // - admin: admin access; sees lineups but doesn't pick them.
   // - player.
+  // - alumni: a former player still in the club. Can answer availability,
+  //   but gets no automatic dues and isn't chased for a reply.
   String? get _role => role?.toLowerCase();
 
   /// Can open Club Admin.
@@ -53,6 +55,7 @@ class AuthUser {
     'coach' => 'Coach',
     'admin' => 'Admin',
     'player' => 'Player',
+    'alumni' => 'Alumni',
     _ => role ?? 'Member',
   };
 }

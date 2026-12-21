@@ -82,6 +82,28 @@ public sealed class ConfiguredRoleTests
     [InlineData("has space@example.com", false)]
     public void Validates_invitation_emails(string email, bool valid) =>
         Assert.Equal(valid, ClubInvitations.IsValidEmail(email));
+
+    [Fact]
+    public void Alumni_are_members_who_play_but_pay_no_dues()
+    {
+        Assert.Contains(ClubRoles.Alumni, ClubInvitations.Roles);
+        Assert.Equal(new[] { "alumni", "player" }, ClubRoles.Claims(ClubRoles.Alumni));
+        Assert.True(ClubRoles.Plays(ClubRoles.Alumni));
+        Assert.False(ClubRoles.IsStaff(ClubRoles.Alumni));
+        Assert.False(ClubRoles.PaysDues(ClubRoles.Alumni));
+        Assert.False(ClubRoles.PaysDues(ClubRoles.Coach));
+        Assert.True(ClubRoles.PaysDues(ClubRoles.Player));
+    }
+
+    [Fact]
+    public void An_alumni_identity_reads_as_alumni()
+    {
+        var identity = new System.Security.Claims.ClaimsIdentity("test", "name", "role");
+        ClubRoles.SetClaims(identity, "role", ClubRoles.Alumni);
+        var user = new System.Security.Claims.ClaimsPrincipal(identity);
+        Assert.Equal(ClubRoles.Alumni, ClubRoles.Of(user));
+        Assert.True(user.IsInRole(ClubRoles.Player)); // So member endpoints let them in.
+    }
 }
 
 public sealed class MatchCalendarTests

@@ -3,7 +3,7 @@
 // it can be unit tested with a fake fetch.
 
 /** A role an admin can give (see lib/claymores/roles.ts). The API also reports 'superadmin'. */
-export type Role = 'player' | 'coach' | 'admin'
+export type Role = 'player' | 'alumni' | 'coach' | 'admin'
 
 export type ApiUser = {
     subject: string
@@ -402,6 +402,15 @@ export class ClaymoresApiClient {
 
     deleteInvitation(email: string) {
         return this.request<null>('DELETE', `/v1/admin/invitations/${encodeURIComponent(email)}`)
+    }
+
+    /**
+     * Removes a member from the club: their invitation, app sessions, and upcoming availability and
+     * lineup spots. Dues are kept. 403 for an admin or coach unless you're the super admin; 409 for
+     * yourself, the super admin, or someone in the API's settings.
+     */
+    removeMember(subject: string) {
+        return this.request<null>('DELETE', `/v1/admin/members/${encodeURIComponent(subject)}`)
     }
 
     /** Members who have signed in at least once (the dues player picker). */

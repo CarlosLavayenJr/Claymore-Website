@@ -464,14 +464,14 @@ internal static class DuesEndpoints
                 description is null || description.Length is < 1 or > 120)
                 return Results.BadRequest(new { error = "Provide a batch ID, description, and positive amount in cents." });
 
-            var subjects = (await members.ListPlayingAsync(ct)).Select(m => m.Subject).Distinct(StringComparer.Ordinal).ToArray();
+            var subjects = (await members.ListDuesPayingAsync(ct)).Select(m => m.Subject).Distinct(StringComparer.Ordinal).ToArray();
             if (subjects.Length == 0)
                 return Results.Conflict(new { error = "No members have signed in yet." });
             return await ledger.AssignToAllAsync(request with { Description = description }, subjects, ct) is { } result
                 ? Results.Ok(new { created = result.Created, skipped = result.Skipped, members = result.Members })
                 : Results.Conflict(new { error = "This batch ID was already used with different details." });
         }).AddEndpointFilter(SameOrigin)
-            .WithSummary("Assign the same dues to every member who has signed in")
+            .WithSummary("Assign the same dues to every member who has signed in (not coaches or alumni)")
             .Produces(200).Produces(400).Produces(401).Produces(403).Produces(409);
         admin.MapPost("/{id:guid}/payments", async (Guid id, RecordDuesPayment request, ClaimsPrincipal user, DuesLedger ledger, CancellationToken ct) =>
         {

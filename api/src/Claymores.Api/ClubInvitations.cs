@@ -13,7 +13,7 @@ internal sealed class ClubInvitations(NpgsqlDataSource dataSource, IMemoryCache 
 {
     internal static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
     /// <summary>Roles an invitation can hold. The super admin is configuration only, never a row.</summary>
-    internal static readonly string[] Roles = [ClubRoles.Player, ClubRoles.Coach, ClubRoles.Admin];
+    internal static readonly string[] Roles = [ClubRoles.Player, ClubRoles.Alumni, ClubRoles.Coach, ClubRoles.Admin];
 
     public static string Normalize(string email) => email.Trim().ToLowerInvariant();
 
@@ -115,6 +115,11 @@ internal static class ClubRoles
     /// <summary>Runs the club (dues, members, matches); can see lineups but not pick them.</summary>
     public const string Admin = "admin";
     public const string Player = "player";
+    /// <summary>
+    /// A former player still in the club: can answer availability and be picked, but gets no automatic
+    /// dues, isn't included when dues go to every member, and isn't counted as "no reply" until they answer.
+    /// </summary>
+    public const string Alumni = "alumni";
 
     /// <summary>
     /// The role claims a member's role carries. "admin" means club admin access, so a coach and the
@@ -125,6 +130,8 @@ internal static class ClubRoles
         SuperAdmin => [SuperAdmin, Admin, Coach],
         Coach => [Coach, Admin],
         Admin => [Admin],
+        // Alumni carry the player claim too, so everything a member can do works for them.
+        Alumni => [Alumni, Player],
         _ => [Player],
     };
 
@@ -145,10 +152,14 @@ internal static class ClubRoles
         user.IsInRole(SuperAdmin) ? SuperAdmin
         : user.IsInRole(Coach) ? Coach
         : user.IsInRole(Admin) ? Admin
+        : user.IsInRole(Alumni) ? Alumni
         : Player;
 
     /// <summary>Everyone plays except coaches: they aren't asked for availability or picked in lineups.</summary>
     public static bool Plays(string role) => role != Coach;
+
+    /// <summary>Gets club dues (automatically, or when dues go to every member): players, not alumni or coaches.</summary>
+    public static bool PaysDues(string role) => role is not (Coach or Alumni);
 
     /// <summary>Only the super admin may give or take away the admin and coach roles.</summary>
     public static bool IsStaff(string? role) => role is Admin or Coach or SuperAdmin;
@@ -173,7 +184,7 @@ internal static class ClubRoles
 
         if (IsConfigured(configuration, "AdminEmails", email)) return SuperAdmin;
         var stored = invitations is null ? null : await invitations.FindRoleAsync(email, ct);
-        if (stored is Admin or Coach) return stored;
+        if (stored is Admin or Coach or Alumni) return stored;
         if (stored == Player || IsConfigured(configuration, "PlayerEmails", email)) return Player;
         return null;
     }
@@ -217,7 +228,7 @@ internal static class InvitationEndpoints
             {
                 var normalized = ClubInvitations.Normalize(email);
                 if (!ClubInvitations.IsValidEmail(normalized) || !ClubInvitations.Roles.Contains(request.Role))
-                    return Results.BadRequest(new { error = "Provide a valid email and a role of player, coach or admin." });
+                    return Results.BadRequest(new { error = "Provide a valid email and a role of player, alumni, coach or admin." });
                 if (ClubRoles.IsSuperAdmin(configuration, normalized))
                     return Results.Conflict(new { error = "That's the super admin, set in the API's settings." });
                 var current = await invitations.FindRoleAsync(normalized, ct);

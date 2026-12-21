@@ -201,13 +201,22 @@ class AdminRepository {
     );
   }
 
+  /// `DELETE /v1/admin/members/{subject}`: takes the member out of the club
+  /// (invitation, app sessions, upcoming availability and lineup spots).
+  /// Their dues are kept. 403 for an admin or coach unless you're the super
+  /// admin; 409 for yourself, the super admin, or someone in the API's
+  /// settings.
+  Future<void> removeMember(String subject) async {
+    await _api.deleteJson('/v1/admin/members/${_id(subject)}', auth: true);
+  }
+
   /// Invites [email] (or changes an invited email's role): the same call as
   /// [setMemberRole].
   Future<void> invite(String email, {String role = 'player'}) =>
       setMemberRole(email, role);
 
-  /// `PUT /v1/admin/invitations/{email}` with `{role}` (`player`, `coach` or
-  /// `admin`). Only the super admin may give or take away coach and admin
+  /// `PUT /v1/admin/invitations/{email}` with `{role}` (`player`, `alumni`,
+  /// `coach` or `admin`). Only the super admin may give or take away coach and admin
   /// (403 otherwise); 409 for your own role or the super admin's.
   Future<void> setMemberRole(String email, String role) async {
     await _api.putJson('/v1/admin/invitations/${_id(email.toLowerCase())}', {

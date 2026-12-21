@@ -467,19 +467,46 @@ class _MemberRow extends StatelessWidget {
 }
 
 /// What the edit-name sheet ended with.
-enum MemberNameResult { saved, roleSaved, gone }
+enum MemberNameResult { saved, roleSaved, removed, gone }
+
+/// The roles someone may give [member]: every role for the super admin,
+/// player or alumni for an admin or coach on a non-staff member, and none on
+/// yourself or the super admin.
+List<String> assignableRoles(
+  ClubMember member, {
+  required bool superAdmin,
+  required bool self,
+}) {
+  if (self || member.role == 'superadmin' || member.email.isEmpty) return [];
+  if (superAdmin) return const ['player', 'alumni', 'coach', 'admin'];
+  return member.isStaff ? [] : const ['player', 'alumni'];
+}
+
+/// Whether an admin may remove [member] from the club: never yourself or the
+/// super admin; admins and coaches only by the super admin.
+bool canRemoveMember(
+  ClubMember member, {
+  required bool superAdmin,
+  required bool self,
+}) =>
+    !self &&
+    member.role != 'superadmin' &&
+    (superAdmin || !member.isStaff);
 
 /// Edits [member]'s name with `PUT /v1/admin/members/{subject}/name`.
 /// Returns [MemberNameResult.saved], [MemberNameResult.gone] (404), or null
 /// when the admin closes it.
 ///
-/// With [canSetRole] (the super admin, on someone else), it also changes
-/// their role with `PUT /v1/admin/invitations/{email}`.
+/// With [roles] (see [assignableRoles]), it also changes their role with
+/// `PUT /v1/admin/invitations/{email}`. With [canRemove], it offers to remove
+/// them from the club with `DELETE /v1/admin/members/{subject}`
+/// ([MemberNameResult.removed]).
 Future<MemberNameResult?> showEditMemberName(
   BuildContext context, {
   required AdminRepository admin,
   required ClubMember member,
-  bool canSetRole = false,
+  List<String> roles = const [],
+  bool canRemove = false,
 }) => showModalBottomSheet<MemberNameResult>(
   context: context,
   isScrollControlled: true,
@@ -488,20 +515,33 @@ Future<MemberNameResult?> showEditMemberName(
   builder: (_) => _EditMemberNameSheet(
     admin: admin,
     member: member,
-    canSetRole:
-        canSetRole && member.role != 'superadmin' && member.email.isNotEmpty,
+    roles: member.role == 'superadmin' || member.email.isEmpty
+        ? const []
+        : roles,
+    canRemove: canRemove && member.role != 'superadmin',
   ),
 );
+
+const _roleLabels = {
+  'player': 'Player',
+  'alumni': 'Alumni',
+  'coach': 'Coach',
+  'admin': 'Admin',
+};
 
 class _EditMemberNameSheet extends StatefulWidget {
   const _EditMemberNameSheet({
     required this.admin,
     required this.member,
-    required this.canSetRole,
+    required this.roles,
+    required this.canRemove,
   });
   final AdminRepository admin;
   final ClubMember member;
-  final bool canSetRole;
+  final List<String> roles;
+  final bool canRemove;
+
+  bool get canSetRole => roles.isNotEmpty;
 
   @override
   State<_EditMemberNameSheet> createState() => _EditMemberNameSheetState();
@@ -526,6 +566,61 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
     first.dispose();
     last.dispose();
     super.dispose();
+  }
+
+  Future<void> remove() async {
+    if (busy) return;
+    final member = widget.member;
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Remove ${member.label}?'),
+        content: const Text(
+          'They lose access within 30 seconds, and their availability and '
+          'lineup spots for upcoming matches are cleared. Their dues history '
+          'stays. Invite them again to bring them back.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('CANCEL'),
+          ),
+          TextButton(
+            key: const Key('confirm-remove-member'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Brand.danger),
+            child: const Text('REMOVE'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => busy = true);
+    String? problem;
+    try {
+      await widget.admin.removeMember(member.subject);
+      navigator.pop(MemberNameResult.removed);
+      return;
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        navigator.pop(MemberNameResult.gone);
+        return;
+      }
+      problem = switch (e.statusCode) {
+        403 => 'Only the super admin can remove admins and coaches.',
+        409 => e.error ?? 'This member can’t be removed.',
+        401 => 'Your session ended. Sign in again.',
+        _ => 'The club server had a problem. Try again in a minute.',
+      };
+    } on Exception {
+      problem = 'Couldn’t reach the club server. Try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      error = problem;
+    });
   }
 
   Future<void> save() async {
@@ -569,7 +664,7 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
       }
       problem = switch (e.statusCode) {
         400 => e.error ?? 'Enter both a first and a last name.',
-        403 => 'Only the super admin can change roles.',
+        403 => 'Only the super admin can make or change admins and coaches.',
         409 => e.error ?? 'That role can’t be changed.',
         401 => 'Your session ended. Sign in again.',
         _ => 'The club server had a problem. Try again in a minute.',
@@ -602,7 +697,9 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
           children: [
             BrandHeader(
               eyebrow: 'Club admin',
-              title: widget.canSetRole ? 'Edit member' : 'Edit name',
+              title: widget.canSetRole || widget.canRemove
+                  ? 'Edit member'
+                  : 'Edit name',
               titleSize: 22,
               body: member.email.isEmpty
                   ? 'As the club shows it on lineups and dues.'
@@ -653,14 +750,10 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final (value, label) in [
-                    ('player', 'Player'),
-                    ('coach', 'Coach'),
-                    ('admin', 'Admin'),
-                  ])
+                  for (final value in widget.roles)
                     ChoiceChip(
                       key: Key('member-role-$value'),
-                      label: Text(label),
+                      label: Text(_roleLabels[value] ?? value),
                       selected: role == value,
                       onSelected: busy
                           ? null
@@ -676,6 +769,9 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
                 'admin' =>
                   'Admins run the club (dues, members, matches) but don’t '
                       'pick lineups.',
+                'alumni' =>
+                  'Alumni can answer availability, but get no automatic dues '
+                      'and aren’t chased for a reply.',
                 _ => 'Players answer availability and get club dues.',
               }, style: textTheme.bodySmall),
             ],
@@ -694,6 +790,25 @@ class _EditMemberNameSheetState extends State<_EditMemberNameSheet> {
                 ),
               ],
             ),
+            if (widget.canRemove) ...[
+              const SizedBox(height: 20),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('remove-member'),
+                  onPressed: busy ? null : remove,
+                  style: TextButton.styleFrom(foregroundColor: Brand.danger),
+                  icon: const Icon(Icons.person_remove_outlined),
+                  label: const Text('REMOVE FROM CLUB'),
+                ),
+              ),
+              Text(
+                'Ends their access. Their dues history stays.',
+                style: textTheme.bodySmall,
+              ),
+            ],
           ],
         ),
       ),
