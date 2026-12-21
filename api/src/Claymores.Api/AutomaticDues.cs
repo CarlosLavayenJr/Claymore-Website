@@ -10,7 +10,7 @@ internal sealed record AutomaticDuesSetting(bool Enabled, string? Description, i
 /// setting's description gets them. Dues an admin removed count as "has them", so they are never
 /// added back. Admins are not included: assign theirs by hand. Failures never block a sign-in.
 /// </summary>
-internal sealed class AutomaticDues(NpgsqlDataSource dataSource, ILogger<AutomaticDues> logger)
+internal sealed class AutomaticDues(NpgsqlDataSource dataSource, IConfiguration configuration, ILogger<AutomaticDues> logger)
 {
     public async Task<AutomaticDuesSetting> GetAsync(CancellationToken ct)
     {
@@ -59,6 +59,9 @@ internal sealed class AutomaticDues(NpgsqlDataSource dataSource, ILogger<Automat
                 SELECT @id, @subject, @description, @amount, @due
                 WHERE NOT EXISTS (SELECT 1 FROM dues_assessments -- removed ones count: an admin took them off
                                   WHERE player_subject = @subject AND lower(btrim(description)) = lower(btrim(@description)))
+                  -- Sign-in-only accounts (the App Store reviewer's) never get dues.
+                  AND NOT EXISTS (SELECT 1 FROM club_members
+                                  WHERE google_subject = @subject AND lower(email) = ANY(@nonPlaying))
                 ON CONFLICT (id) DO NOTHING
                 """);
             command.Parameters.AddWithValue("id", id);
@@ -66,6 +69,7 @@ internal sealed class AutomaticDues(NpgsqlDataSource dataSource, ILogger<Automat
             command.Parameters.AddWithValue("description", setting.Description.Trim());
             command.Parameters.AddWithValue("amount", setting.AmountCents);
             command.Parameters.Add("due", NpgsqlTypes.NpgsqlDbType.Date).Value = (object?)setting.DueDate ?? DBNull.Value;
+            command.Parameters.AddWithValue("nonPlaying", ClubRoles.ConfiguredEmails(configuration, "NonPlayingEmails"));
             if (await command.ExecuteNonQueryAsync(ct) == 1)
                 logger.LogInformation("Assigned automatic dues \"{Description}\" to {Subject}.", setting.Description, subject);
         }

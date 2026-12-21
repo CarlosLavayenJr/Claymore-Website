@@ -97,6 +97,8 @@ Both roles start at the same Google sign-in URL. The API checks the verified Goo
 
 Who can sign in is stored in the `club_invitations` table. The `AdminEmails` and `PlayerEmails` settings still work and are meant for bootstrapping: set one admin email there, then invite everyone else. An admin role from either source wins. Role changes take effect within 30 seconds, including for members who are already signed in.
 
+`Authentication:Google:NonPlayingEmails` lists accounts that can sign in with their invited role but aren't real players, such as the App Store reviewer's Google account. They aren't counted in match availability (never "no reply"), can't be picked in lineups, and get no automatic dues or dues sent to every member. The setting doesn't invite anyone. On Render: `Authentication__Google__NonPlayingEmails__0`.
+
 - From the command line, with the database configured: `dotnet run -- --invite player@example.com player` (or `admin`).
 - Through the API, signed in as an admin on the API origin:
 
