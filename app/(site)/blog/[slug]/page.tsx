@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const post: SanityPost | null = await client.fetch(postBySlugQuery, { slug })
     if (!post) return {}
     return {
-        title: pageTitle(`${post.title} | Central Florida Claymores RFC`),
+        title: pageTitle(post.title),
         description: post.excerpt ?? `${post.title} — Central Florida Claymores RFC Orlando rugby news.`,
         alternates: {
             canonical: `/blog/${slug}`,

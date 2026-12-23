@@ -5,10 +5,11 @@ import { ArrowDown, CalendarDays, MapPin, ShieldCheck } from 'lucide-react'
 import AppStoreBadge from '@/components/app-store-badge'
 import { appPageDescription, appPageTitle } from '@/lib/app-listing'
 import { socialMetadata } from '@/lib/og'
+import { pageTitle } from '@/lib/seo'
 import AppPreview from './app-preview'
 
 export const metadata: Metadata = {
-    title: appPageTitle,
+    title: pageTitle(`${appPageTitle} | Orlando Rugby`),
     description: appPageDescription,
     alternates: { canonical: '/app' },
     ...socialMetadata({

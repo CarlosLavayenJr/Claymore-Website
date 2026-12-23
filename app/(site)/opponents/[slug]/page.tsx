@@ -1,4 +1,4 @@
-import { pageTitle } from '@/lib/seo'
+import { MAX_PAGE_TITLE_LENGTH, pageTitle } from '@/lib/seo'
 import { getMatches, getTeams, getTeamForSlug } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -46,11 +46,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const team: SanityTeam | null = await getTeamForSlug(slug)
     if (!team) return {}
     const title = `${team.name} vs Central Florida Claymores RFC | Florida Rugby Union`
+    const searchTitle = `${team.name} vs Claymores | Florida Rugby Union`
     const description = `Head-to-head record, match history, and results between the Central Florida Claymores RFC (Orlando) and ${team.name}${
         team.city ? ` (${team.city})` : ''
     } in the Florida Rugby Union.`
     return {
-        title: pageTitle(title),
+        title: pageTitle(searchTitle.length <= MAX_PAGE_TITLE_LENGTH ? searchTitle : `${team.name} vs Claymores RFC`),
         description,
         alternates: { canonical: `/opponents/${slug}` },
         ...socialMetadata({
