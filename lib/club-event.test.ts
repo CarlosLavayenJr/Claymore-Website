@@ -1,11 +1,36 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clubEventName, isClubEvent, legacyMatchSlug, matchLabel, matchSlug, orlandoDateTime } from './seo'
+import { CLUB_NAME, MAX_PAGE_TITLE_LENGTH, clubEventName, fixturePageTitle, isClubEvent, legacyMatchSlug, matchLabel, matchSlug, orlandoDateTime, pageTitle } from './seo'
 
-test('titles that already name the club skip the layout suffix', async () => {
-    const { pageTitle } = await import('./seo')
+test('titles that already name the club skip the layout suffix', () => {
     assert.deepEqual(pageTitle('Rugby Near Kissimmee, FL | Central Florida Claymores RFC'), { absolute: 'Rugby Near Kissimmee, FL | Central Florida Claymores RFC' })
     assert.equal(pageTitle('Privacy Policy'), 'Privacy Policy')
+})
+
+test('long page titles fit the layout suffix and avoid repeating club branding', () => {
+    const titles = [
+        '2025 Florida Rugby Union Season Preview — Central Florida Claymores RFC',
+        'From South Africa to rugby in Orlando | South Africa',
+        'Join Orlando Rugby | No Experience Needed',
+        'An unusually long headline about a rugby club and its community in Orlando and Central Florida',
+    ]
+    for (const title of titles) {
+        const result = pageTitle(title)
+        const resolved = typeof result === 'string' ? `${result} | ${CLUB_NAME}` : result.absolute
+        assert.ok(resolved.length <= MAX_PAGE_TITLE_LENGTH, resolved)
+        assert.ok((resolved.match(/Claymores/gi) ?? []).length <= 1, resolved)
+    }
+    assert.deepEqual(pageTitle(titles[0]), { absolute: '2025 Florida Rugby Union Season Preview — Claymores RFC' })
+})
+
+test('fixture search titles retain the opponent, score and date within the limit', () => {
+    assert.deepEqual(fixturePageTitle('Claymores Fall to Gainesville Hogs 22–62', '2026-11-21'), {
+        absolute: 'Claymores Fall to Gainesville Hogs 22–62 — Nov 21, 2026',
+    })
+    assert.deepEqual(fixturePageTitle('Claymores Defeat Sarasota 45–10', '2026-11-21'), {
+        absolute: 'Claymores Defeat Sarasota 45–10 — Nov 21, 2026 | Orlando Rugby',
+    })
+    assert.equal(fixturePageTitle('Annual Highland Games', '2027-01-16'), 'Annual Highland Games — Jan 16, 2027')
 })
 
 test('Claymores vs Claymores is a club event; real games are not', () => {

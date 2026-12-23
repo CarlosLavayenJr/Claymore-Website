@@ -36,18 +36,33 @@ function parseTimeRange(time: string): { opens: string; closes: string } | undef
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.claymoresrfc.com'
 export const CLUB_NAME = 'Central Florida Claymores RFC'
+export const MAX_PAGE_TITLE_LENGTH = 70
+const SHORT_CLUB_NAME = 'Claymores RFC'
 
 export function abs(path: string): string {
     if (path.startsWith('http')) return path
     return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-/**
- * A page's <title>. The root layout's template adds the club name, so a title
- * that already names the Claymores bypasses it rather than saying it twice.
- */
+function limitTitle(title: string, limit: number): string {
+    if (title.length <= limit) return title
+    // CMS headlines can be arbitrarily long. Keep a complete-word excerpt.
+    const excerpt = title.slice(0, limit - 1)
+    const lastSpace = excerpt.lastIndexOf(' ')
+    return `${(lastSpace > 0 ? excerpt.slice(0, lastSpace) : excerpt).trimEnd()}…`
+}
+
+/** Keep search titles within the audit limit, including the layout's suffix. */
 export function pageTitle(title: string): string | { absolute: string } {
-    return isClaymores(title) ? { absolute: title } : title
+    if (!isClaymores(title)) {
+        if (`${title} | ${CLUB_NAME}`.length <= MAX_PAGE_TITLE_LENGTH) return title
+        const shortTitle = `${title} | ${SHORT_CLUB_NAME}`
+        if (shortTitle.length <= MAX_PAGE_TITLE_LENGTH) return { absolute: shortTitle }
+    } else if (title.length > MAX_PAGE_TITLE_LENGTH) {
+        title = title.replaceAll(CLUB_NAME, SHORT_CLUB_NAME)
+    }
+
+    return { absolute: limitTitle(title, MAX_PAGE_TITLE_LENGTH) }
 }
 
 export function slugify(s: string): string {
@@ -93,6 +108,17 @@ export function formatMatchDateLong(d: string): string {
         year: 'numeric',
         timeZone: 'UTC',
     })
+}
+
+/** A compact, dated search title; the full date is still used in social metadata. */
+export function fixturePageTitle(name: string, date: string): ReturnType<typeof pageTitle> {
+    const shortDate = new Date(date).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    })
+    const dateSuffix = ` — ${shortDate}`
+    const title = `${limitTitle(name, MAX_PAGE_TITLE_LENGTH - dateSuffix.length)}${dateSuffix}`
+    const regionalTitle = `${title} | Orlando Rugby`
+    return pageTitle(isClaymores(name) && regionalTitle.length <= MAX_PAGE_TITLE_LENGTH ? regionalTitle : title)
 }
 
 export function seasonLabel(season: number): string {

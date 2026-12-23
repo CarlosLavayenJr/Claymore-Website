@@ -1,4 +1,5 @@
 import { socialMetadata } from '@/lib/og'
+import { pageTitle } from '@/lib/seo'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const country = await getCountry(params)
     const canonical = `/claymores/${country.slug}`
     return {
-        title: `${country.title} | ${country.country}`,
+        title: pageTitle(`${country.title} | ${country.country}`),
         description: country.description,
         alternates: { canonical, languages: internationalAlternates() },
         ...socialMetadata({

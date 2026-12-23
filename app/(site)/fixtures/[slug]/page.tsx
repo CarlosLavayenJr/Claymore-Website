@@ -1,4 +1,3 @@
-import { pageTitle } from '@/lib/seo'
 import { getFestivalForSlug, getMatches, getMatchForSlug, getPublicClubEvents, getTeams } from '@/lib/claymores-api'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -13,6 +12,7 @@ import {
     breadcrumbSchema,
     claymoresScore,
     clubEventName,
+    fixturePageTitle,
     formatMatchDateLong,
     isClaymores,
     isClubEvent,
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         const event = await getFestivalForSlug(slug)
         if (!event) return {}
         return {
-            title: pageTitle(`${event.title} — ${formatMatchDateLong(event.startDate)} | Orlando Rugby`),
+            title: fixturePageTitle(event.title, event.startDate),
             description: `${event.title}: Central Florida Claymores event details. ${event.venue ?? ''}`,
             alternates: { canonical: `/fixtures/${slug}` },
             ...socialMetadata({
@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         if (festival) return { alternates: { canonical: `/fixtures/${festivalSlug(festival)}` } }
         const title = `${clubEventName(match)} — ${formatMatchDateLong(match.date)}`
         return {
-            title: pageTitle(`${title} | Orlando Rugby`),
+            title: fixturePageTitle(clubEventName(match), match.date),
             description: autoMatchSummary(match).slice(0, 200),
             alternates: { canonical: `/fixtures/${slug}` },
             ...socialMetadata({
@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         ? `${titleVerb} ${opp}${score} — ${date}`
         : `Claymores vs ${opp} — ${date} (${home ? 'Home' : 'Away'})`
     return {
-        title: pageTitle(`${baseTitle} | Orlando Rugby`),
+        title: fixturePageTitle(match.status === 'played' ? `${titleVerb} ${opp}${score}` : `Claymores ${home ? 'vs' : 'at'} ${opp}`, match.date),
         description: autoMatchSummary(match).slice(0, 200),
         alternates: { canonical: `/fixtures/${slug}` },
         ...socialMetadata({

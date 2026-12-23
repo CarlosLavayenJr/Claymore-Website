@@ -8,7 +8,7 @@ import { countries, internationalAlternates, internationalClubPhoto } from '@/li
 import { CountryFlag } from './country-flag'
 
 export const metadata: Metadata = {
-    title: 'International Rugby Community in Orlando',
+    title: 'International Rugby in Orlando',
     description: 'Meet the Central Florida Claymores, an Orlando rugby club with players from around the world.',
     alternates: { canonical: '/claymores', languages: internationalAlternates() },
     ...socialMetadata({

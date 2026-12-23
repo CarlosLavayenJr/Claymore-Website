@@ -14,7 +14,7 @@ import { socialMetadata } from '@/lib/og'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-    title: pageTitle('Florida Rugby Union Standings | Central Florida Claymores RFC | Orlando Rugby'),
+    title: pageTitle('Florida Rugby Union Standings | Central Florida Claymores RFC'),
     description:
         'Season-by-season Florida Rugby Union league standings featuring the Central Florida Claymores RFC — Orlando rugby in the USA Rugby D3 South competition.',
     alternates: { canonical: '/standings' },
