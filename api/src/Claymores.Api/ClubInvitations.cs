@@ -164,6 +164,14 @@ internal static class ClubRoles
     /// <summary>Only the super admin may give or take away the admin and coach roles.</summary>
     public static bool IsStaff(string? role) => role is Admin or Coach or SuperAdmin;
 
+    /// <summary>
+    /// Accounts that can sign in but aren't club members who play, such as the App Store reviewer's
+    /// (Authentication:Google:NonPlayingEmails). They keep their role and can use the app, but aren't
+    /// counted in availability, can't be picked in lineups, and get no dues.
+    /// </summary>
+    public static bool IsNonPlaying(IConfiguration configuration, string? email) =>
+        !string.IsNullOrWhiteSpace(email) && IsConfigured(configuration, "NonPlayingEmails", email);
+
     public static bool IsSuperAdmin(IConfiguration configuration, string email) =>
         IsConfigured(configuration, "AdminEmails", email);
 

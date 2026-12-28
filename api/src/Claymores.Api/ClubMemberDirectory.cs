@@ -253,11 +253,16 @@ internal sealed class ClubMemberDirectory(NpgsqlDataSource dataSource, IConfigur
     /// the ones who can answer availability and be picked in lineups.
     /// </summary>
     public async Task<List<ClubMember>> ListPlayingAsync(CancellationToken ct) =>
-        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.Plays(m.Role)).Select(m => m.Member).ToList();
+        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.Plays(m.Role) && !IsNonPlaying(m.Member))
+            .Select(m => m.Member).ToList();
 
     /// <summary>Members who get club dues when they go to everyone: not coaches or alumni.</summary>
     public async Task<List<ClubMember>> ListDuesPayingAsync(CancellationToken ct) =>
-        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.PaysDues(m.Role)).Select(m => m.Member).ToList();
+        (await ListWithRolesAsync(ct)).Where(m => ClubRoles.PaysDues(m.Role) && !IsNonPlaying(m.Member))
+            .Select(m => m.Member).ToList();
+
+    /// <summary>A sign-in-only account like the App Store reviewer's: see <see cref="ClubRoles.IsNonPlaying"/>.</summary>
+    public bool IsNonPlaying(ClubMember member) => ClubRoles.IsNonPlaying(configuration, member.Email);
 
     public async Task<ClubMember?> FindAsync(string subject, CancellationToken ct)
     {

@@ -124,7 +124,9 @@ internal sealed class MatchAvailability(NpgsqlDataSource dataSource, ClubMemberD
     public async Task<List<MemberAvailability>> RosterAsync(string fixtureId, CancellationToken ct)
     {
         // Coaches don't play, so they aren't asked or counted.
-        var current = (await members.ListWithRolesAsync(ct)).Where(m => ClubRoles.Plays(m.Role)).ToList();
+        // Nor are sign-in-only accounts like the App Store reviewer's.
+        var current = (await members.ListWithRolesAsync(ct))
+            .Where(m => ClubRoles.Plays(m.Role) && !members.IsNonPlaying(m.Member)).ToList();
         var answers = new Dictionary<string, (string Status, string? Note, DateTimeOffset UpdatedAt)>(StringComparer.Ordinal);
         await using (var command = dataSource.CreateCommand(
             "SELECT member_subject, status, note, updated_at FROM match_availability WHERE fixture_id = @id"))
